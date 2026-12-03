@@ -43,7 +43,7 @@ KNOWN_TYPES = {
     # Inline response items / nested shapes — no standalone schema file
     'CapabilitiesData', 'ADCPVersion', 'BrandReference', 'AccountReference',
     'AccountResult', 'AccountSetup', 'GovernanceResult', 'GovernanceAccount',
-    'GovernanceAgent', 'ProductsData',
+    'GovernanceAgent', 'GovernanceAgentAuthentication', 'ProductsData',
     'MediaBuyListItem', 'MediaBuyData', 'MediaBuyHistoryEntry',
     'PackageStatus', 'PackageCreativeApproval', 'PackageSnapshot',
     'DeliveryData', 'ReportingPeriod',
@@ -1586,6 +1586,7 @@ HAND_WRITTEN_SCHEMA_SPECS = {
     'DistributionID': 'collection/collection-list-filters.json#/properties/exclude_distribution_ids/items',
     'DataSubjectContestation': 'core/brand-ref.json#/properties/data_subject_contestation',
     'BrandKitOverride': 'core/brand-ref.json#/properties/brand_kit_override',
+    'GovernanceAgentAuthentication': 'account/sync-governance-request.json#/properties/accounts/items/properties/governance_agents/items/properties/authentication',
     'BrandKitOverrideColors': 'core/brand-ref.json#/properties/brand_kit_override/properties/colors',
     'MakegoodPolicy': 'core/measurement-terms.json#/properties/makegood_policy',
     'ReportingAdjustmentReceipt': 'core/reporting-adjustment-receipt.json',

@@ -617,14 +617,46 @@ type GovernanceResult struct {
 	GovernanceAgents []GovernanceAgent  `json:"governance_agents"`
 }
 
+// GovernanceAccount is the account of a sync_governance result, echoed from
+// the request (account/sync-governance-response.json, whose account node is
+// core/account-ref.json). Like AccountReference it carries the full account
+// reference: the seller-assigned AccountID, or Brand + Operator qualified by
+// OperatorUnit, Currency, Timezone and Sandbox (lookup filters in 3.3, part of
+// the natural key in 3.2; the wire shape is the same).
 type GovernanceAccount struct {
-	Brand    *BrandReference `json:"brand,omitempty"`
-	Operator string          `json:"operator,omitempty"`
+	AccountID    string          `json:"account_id,omitempty"`
+	Brand        *BrandReference `json:"brand,omitempty"`
+	Operator     string          `json:"operator,omitempty"`
+	OperatorUnit *OperatorUnit   `json:"operator_unit,omitempty"`
+	Currency     string          `json:"currency,omitempty"`
+	Timezone     string          `json:"timezone,omitempty"`
+	Sandbox      bool            `json:"sandbox,omitempty"`
 }
 
+// GovernanceAgent is a governance agent registered on an account. The same
+// type serves the sync_governance request and response items, which differ:
+// the request item requires Authentication alongside URL, while the response
+// item is closed and declares URL only — so Authentication is omitted when
+// unset and a response agent never carries it.
 type GovernanceAgent struct {
-	URL        string   `json:"url"`
-	Categories []string `json:"categories,omitempty"`
+	URL            string                         `json:"url"`
+	Authentication *GovernanceAgentAuthentication `json:"authentication,omitempty"`
+
+	// Categories is not a property of either governance agent item, so an
+	// agent that carried it encoded schema-invalid JSON.
+	//
+	// Deprecated: Categories is never a wire key; it is kept so existing
+	// code compiles.
+	Categories []string `json:"-"`
+}
+
+// GovernanceAgentAuthentication is the authentication the seller presents
+// when calling a governance agent (account/sync-governance-request.json,
+// governance_agents items). The schema closes the object to schemes and
+// credentials, and schemes holds exactly one entry, "Bearer".
+type GovernanceAgentAuthentication struct {
+	Schemes     []string `json:"schemes"`
+	Credentials string   `json:"credentials"`
 }
 
 type ProductsData struct {
@@ -1546,7 +1578,15 @@ type CollectionList struct {
 	ListID             string                 `json:"list_id"`
 	Name               string                 `json:"name"`
 	Description        string                 `json:"description,omitempty"`
-	Principal          string                 `json:"principal,omitempty"`
+	Account            *AccountReference      `json:"account,omitempty"`
+
+	// Principal is not a property of collection/collection-list.json (the
+	// owning account is Account), so a list that carried it encoded
+	// schema-invalid JSON.
+	//
+	// Deprecated: Principal is never a wire key; it is kept so existing
+	// code compiles. Use Account instead.
+	Principal          string                 `json:"-"`
 	BaseCollections    []BaseCollectionSource `json:"base_collections,omitempty"`
 	Filters            *CollectionListFilters `json:"filters,omitempty"`
 	Brand              *BrandReference        `json:"brand,omitempty"`
