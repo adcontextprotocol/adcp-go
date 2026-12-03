@@ -217,11 +217,6 @@ KNOWN_SCHEMA_GAPS = {
             'item_count', 'items_approved',
         ),
     },
-    'CollectionList': {
-        'missing_in_go': _owned(WIRE_BUGS, 'account'),
-        # principal is not a property of collection-list.json.
-        'extra_in_go': _owned(WIRE_BUGS, 'principal'),
-    },
     'CreativeFilters': {
         'missing_in_go': _owned(
             GENERATED_TYPES,
@@ -284,12 +279,16 @@ KNOWN_SCHEMA_GAPS = {
         ),
     },
     'GovernanceAccount': {
-        # An account-ref natural key; Go carries the brand + operator variant
-        # only.
-        'missing_in_go': _owned(
-            WIRE_BUGS,
-            'account_id', 'currency', 'operator_unit', 'sandbox', 'timezone',
-        ),
+        # lint asks for *bool on every optional boolean so an explicit false
+        # survives omitempty; changing the field type is breaking, as on
+        # AccountReference.
+        'optional_bool_pointer': _owned(OPTIONAL_POINTERS, 'sandbox'),
+    },
+    'GovernanceAgent': {
+        # authentication is required by the request item, which lint does not
+        # compare: the response item declares url only, the two differ, and
+        # this type serves both.
+        'extra_in_go': _owned(WIRE_BUGS, 'authentication'),
     },
     'GovernanceAccountInput': {
         # The accounts[] item is closed (additionalProperties: false), so a
@@ -298,12 +297,6 @@ KNOWN_SCHEMA_GAPS = {
         # omitempty drops only a nil account, which the schema rejects anyway
         # (required).
         'required_with_omitempty': _owned(WIRE_BUGS, 'account'),
-    },
-    'GovernanceAgent': {
-        # categories is not a property of the response item. The request item,
-        # which requires `authentication`, is not compared: the two differ and
-        # this type serves both.
-        'extra_in_go': _owned(WIRE_BUGS, 'categories'),
     },
     'GovernanceResult': {
         'missing_in_go': _owned(GENERATED_TYPES, 'errors'),
