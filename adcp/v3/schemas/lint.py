@@ -83,6 +83,11 @@ EXEMPT_NO_SCHEMA = {
         'scenario\'s own shape has no schema node'
     ),
     'SimulateBudgetParams': 'see SimulateDeliveryParams',
+    'HumanOverride': (
+        'the type of the deprecated Plan.human_override, which is not a wire '
+        'field (json:"-"): the plan item is closed and declares no such '
+        'property, so no schema node describes it. Plan.Validate still checks it'
+    ),
 }
 
 # An issue that tracks a whole burn-down (adcp-go#564) cannot own an entry: it
@@ -95,15 +100,8 @@ UMBRELLA_ISSUES = {'#564'}
 GENERATED_TYPES = '#613'
 OPTIONAL_POINTERS = '#614'
 UNPAIRED_TYPES = '#615'
-WIRE_BUGS = '#611'
 
 EXEMPT_UNPAIRED = {
-    'HumanOverride': (
-        'Plan.human_override has no schema node: the plan item is closed '
-        '(additionalProperties: false) and declares no such property. Removing '
-        'the field is breaking; Plan lists it in KNOWN_SCHEMA_GAPS',
-        WIRE_BUGS,
-    ),
     'AssetSlot': (
         'format.json assets items are a oneOf of typed asset shapes that '
         'AssetSlot flattens; deferred to the format.json rework',
@@ -217,11 +215,6 @@ KNOWN_SCHEMA_GAPS = {
             'item_count', 'items_approved',
         ),
     },
-    'CollectionList': {
-        'missing_in_go': _owned(WIRE_BUGS, 'account'),
-        # principal is not a property of collection-list.json.
-        'extra_in_go': _owned(WIRE_BUGS, 'principal'),
-    },
     'CreativeFilters': {
         'missing_in_go': _owned(
             GENERATED_TYPES,
@@ -283,28 +276,6 @@ KNOWN_SCHEMA_GAPS = {
             'name', 'seller_id', 'surface', 'value_currencies',
         ),
     },
-    'GovernanceAccount': {
-        # An account-ref natural key; Go carries the brand + operator variant
-        # only.
-        'missing_in_go': _owned(
-            WIRE_BUGS,
-            'account_id', 'currency', 'operator_unit', 'sandbox', 'timezone',
-        ),
-    },
-    'GovernanceAccountInput': {
-        # The accounts[] item is closed (additionalProperties: false), so a
-        # request that sets either field fails schema validation.
-        'extra_in_go': _owned(WIRE_BUGS, 'brand', 'operator'),
-        # omitempty drops only a nil account, which the schema rejects anyway
-        # (required).
-        'required_with_omitempty': _owned(WIRE_BUGS, 'account'),
-    },
-    'GovernanceAgent': {
-        # categories is not a property of the response item. The request item,
-        # which requires `authentication`, is not compared: the two differ and
-        # this type serves both.
-        'extra_in_go': _owned(WIRE_BUGS, 'categories'),
-    },
     'GovernanceResult': {
         'missing_in_go': _owned(GENERATED_TYPES, 'errors'),
     },
@@ -332,9 +303,6 @@ KNOWN_SCHEMA_GAPS = {
         ),
     },
     'Plan': {
-        # The plan item is closed (additionalProperties: false) and declares no
-        # human_override. Removing the field is breaking.
-        'extra_in_go': _owned(WIRE_BUGS, 'human_override'),
         # lint asks for *bool on every optional boolean so an explicit false
         # survives omitempty; changing the field type is breaking.
         'optional_bool_pointer': _owned(OPTIONAL_POINTERS, 'human_review_required'),

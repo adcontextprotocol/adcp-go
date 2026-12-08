@@ -1365,7 +1365,7 @@ class PairedTypeDriftLintTest(unittest.TestCase):
 
     def test_a_known_gap_that_closes_fails_as_stale(self):
         structs = lint.parse_go_structs()
-        structs["Plan"] = [f for f in structs["Plan"] if f[2] != "human_override"]
+        structs["AccountInput"] = [f for f in structs["AccountInput"] if f[2] != "account_id"]
 
         rc, payload = self.run_strict(structs)
 
@@ -1373,7 +1373,7 @@ class PairedTypeDriftLintTest(unittest.TestCase):
         stale = {
             (e["type"], e.get("json")) for e in payload["known_schema_gap_errors"]
         }
-        self.assertIn(("Plan", "human_override"), stale)
+        self.assertIn(("AccountInput", "account_id"), stale)
 
 
 class EnvelopePayloadLintTest(unittest.TestCase):

@@ -1,5 +1,7 @@
 package adcp
 
+import "encoding/json"
+
 // Plan is a campaign governance plan — the authorized parameters for a campaign.
 // Inline nested object in sync_plans_request.plans; must be hand-written because
 // the generator does not descend into inline arrays.
@@ -19,12 +21,40 @@ type Plan struct {
 	RestrictedAttributesCustom []string              `json:"restricted_attributes_custom,omitempty"`
 	MinAudienceSize            int                   `json:"min_audience_size,omitempty"`
 	HumanReviewRequired        bool                  `json:"human_review_required,omitempty"`
-	HumanOverride              *HumanOverride        `json:"human_override,omitempty"`
-	CustomPolicies             []PolicyEntry         `json:"custom_policies,omitempty"`
-	ApprovedSellers            []string              `json:"approved_sellers"` // No omitempty: nil encodes as null (any seller), [] as no seller approved.
-	Delegations                []PlanDelegation      `json:"delegations,omitempty"`
-	Portfolio                  *PlanPortfolio        `json:"portfolio,omitempty"`
-	Ext                        map[string]any        `json:"ext,omitempty"`
+	// HumanOverride is not a property of the sync_plans plan item, which is
+	// closed (additionalProperties: false), so it is never sent. It is still
+	// read from an older payload that carries human_override, and Plan.Validate
+	// still checks it when set. The schema has no field of the same meaning, so
+	// nothing is mapped.
+	//
+	// Deprecated: the schema has no such key; it is not sent (still read from
+	// older payloads). Will be removed in the next major version.
+	HumanOverride   *HumanOverride   `json:"-"`
+	CustomPolicies  []PolicyEntry    `json:"custom_policies,omitempty"`
+	ApprovedSellers []string         `json:"approved_sellers"` // No omitempty: nil encodes as null (any seller), [] as no seller approved.
+	Delegations     []PlanDelegation `json:"delegations,omitempty"`
+	Portfolio       *PlanPortfolio   `json:"portfolio,omitempty"`
+	Ext             map[string]any   `json:"ext,omitempty"`
+}
+
+// UnmarshalJSON decodes a plan and fills the deprecated HumanOverride from a
+// legacy human_override key when one is present, as before it left the wire.
+func (p *Plan) UnmarshalJSON(data []byte) error {
+	type plan Plan
+	var d plan
+	if err := json.Unmarshal(data, &d); err != nil {
+		return err
+	}
+	var legacy struct {
+		HumanOverride *HumanOverride `json:"human_override"`
+	}
+	if err := json.Unmarshal(data, &legacy); err != nil {
+		return err
+	}
+	d.HumanOverride = legacy.HumanOverride
+	*p = Plan(d)
+
+	return nil
 }
 
 // PlanBudget authorizes spend for a plan. Exactly one of ReallocationThreshold

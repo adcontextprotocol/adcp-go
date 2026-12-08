@@ -122,6 +122,9 @@ KNOWN_TYPES = {
     # preview-render.json's open inline embedding object and the renderer
     # metadata it references; hand-written next to PreviewRender in types.go.
     'PreviewEmbedding', 'PreviewRendererMetadata',
+    # The authentication object of the sync_governance request's governance
+    # agent; hand-written next to GovernanceAgent in types.go.
+    'GovernanceAgentAuthentication',
 }
 
 # Schemas we want to generate Go types for (request/response pairs for each tool)
@@ -1609,8 +1612,12 @@ HAND_WRITTEN_SCHEMA_SPECS = {
     'EventSourceResult': 'media-buy/sync-event-sources-response.json#/oneOf/0/properties/event_sources/items',
     'GovernanceAccount': 'account/sync-governance-response.json#/oneOf/0/properties/accounts/items/properties/account',
     # Request and response items differ (the request's carries a required
-    # `authentication`), and the Go type serves both; the response's is compared.
-    'GovernanceAgent': 'account/sync-governance-response.json#/oneOf/0/properties/accounts/items/properties/governance_agents/items',
+    # `authentication`, the response's is url only and closed), and the Go type
+    # serves both. The request's is compared, the wider of the two:
+    # GovernanceAgent.MarshalJSON omits a nil authentication, and
+    # GovernanceResult.MarshalJSON reduces its agents to the url.
+    'GovernanceAgent': 'account/sync-governance-request.json#/properties/accounts/items/properties/governance_agents/items',
+    'GovernanceAgentAuthentication': 'account/sync-governance-request.json#/properties/accounts/items/properties/governance_agents/items/properties/authentication',
     'GovernanceResult': 'account/sync-governance-response.json#/oneOf/0/properties/accounts/items',
     'DeliveryData': 'media-buy/get-media-buy-delivery-response.json',
     'ProductsData': 'media-buy/get-products-response.json',

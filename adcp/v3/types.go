@@ -617,14 +617,99 @@ type GovernanceResult struct {
 	GovernanceAgents []GovernanceAgent  `json:"governance_agents"`
 }
 
-type GovernanceAccount struct {
-	Brand    *BrandReference `json:"brand,omitempty"`
-	Operator string          `json:"operator,omitempty"`
+// MarshalJSON encodes the result with each governance agent reduced to its
+// url. The response item of sync_governance carries no other property
+// (additionalProperties: false), and GovernanceAgent.Authentication is the
+// credential the buyer sent, so a result built from the request's agents must
+// not echo it back.
+func (r GovernanceResult) MarshalJSON() ([]byte, error) {
+	type governanceResult GovernanceResult
+	if r.GovernanceAgents != nil {
+		agents := make([]GovernanceAgent, len(r.GovernanceAgents))
+		for i, a := range r.GovernanceAgents {
+			agents[i] = GovernanceAgent{URL: a.URL}
+		}
+		r.GovernanceAgents = agents
+	}
+
+	return json.Marshal(governanceResult(r))
 }
 
+// GovernanceAccount is the account reference of a sync_governance request and
+// response (core/account-ref.json): by the seller-assigned AccountID, or by
+// Brand + Operator, which OperatorUnit (only its id counts), Currency, Timezone
+// and Sandbox qualify. It is the same wire shape as AccountReference.
+type GovernanceAccount struct {
+	AccountID    string          `json:"account_id,omitempty"`
+	Brand        *BrandReference `json:"brand,omitempty"`
+	Operator     string          `json:"operator,omitempty"`
+	OperatorUnit *OperatorUnit   `json:"operator_unit,omitempty"`
+	Currency     string          `json:"currency,omitempty"`
+	Timezone     string          `json:"timezone,omitempty"`
+	// Sandbox is a pointer so an explicit false survives encoding; nil means
+	// the production account, as does false.
+	Sandbox *bool `json:"sandbox,omitempty"`
+}
+
+// GovernanceAgent is a governance agent of an account. One Go type serves two
+// wire items: the sync_governance request item (url and a required
+// authentication) and the response item (url only, closed). Authentication is
+// therefore encoded only when set; a request must set it, a response must not
+// (GovernanceResult drops it).
 type GovernanceAgent struct {
-	URL        string   `json:"url"`
-	Categories []string `json:"categories,omitempty"`
+	URL string `json:"url"`
+	// Authentication is what the seller presents when it calls the agent. The
+	// tag has no omitempty because MarshalJSON owns the omission of a nil
+	// value.
+	Authentication *GovernanceAgentAuthentication `json:"authentication"`
+
+	// Categories is not a property of either wire item, so it is never sent.
+	// It is still read from an older payload that carries categories. It has
+	// no equivalent in the schema.
+	//
+	// Deprecated: the schema has no such key; it is not sent (still read from
+	// older payloads). Will be removed in the next major version.
+	Categories []string `json:"-"`
+}
+
+// MarshalJSON encodes url, and authentication when it is set.
+func (a GovernanceAgent) MarshalJSON() ([]byte, error) {
+	out := struct {
+		URL            string                         `json:"url"`
+		Authentication *GovernanceAgentAuthentication `json:"authentication,omitempty"`
+	}{URL: a.URL, Authentication: a.Authentication}
+
+	return json.Marshal(out)
+}
+
+// UnmarshalJSON decodes the agent and fills the deprecated Categories from a
+// legacy categories key when present, as before it left the wire.
+func (a *GovernanceAgent) UnmarshalJSON(data []byte) error {
+	type governanceAgent GovernanceAgent
+	var d governanceAgent
+	if err := json.Unmarshal(data, &d); err != nil {
+		return err
+	}
+	var legacy struct {
+		Categories []string `json:"categories"`
+	}
+	if err := json.Unmarshal(data, &legacy); err != nil {
+		return err
+	}
+	d.Categories = legacy.Categories
+	*a = GovernanceAgent(d)
+
+	return nil
+}
+
+// GovernanceAgentAuthentication is the authentication the seller presents when
+// it calls a governance agent (the authentication property of the
+// sync_governance request's governance agent). Schemes holds exactly
+// "Bearer"; Credentials is the secret (at least 32 characters), so do not
+// log it.
+type GovernanceAgentAuthentication struct {
+	Schemes     []string `json:"schemes"`
+	Credentials string   `json:"credentials"`
 }
 
 type ProductsData struct {
@@ -1543,10 +1628,20 @@ type LogEventResult struct {
 
 // CollectionList is a managed collection list with optional dynamic filters.
 type CollectionList struct {
-	ListID             string                 `json:"list_id"`
-	Name               string                 `json:"name"`
-	Description        string                 `json:"description,omitempty"`
-	Principal          string                 `json:"principal,omitempty"`
+	ListID      string `json:"list_id"`
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+	// Account is the account that owns the list (core/account-ref.json),
+	// returned in account_id form.
+	Account *AccountReference `json:"account,omitempty"`
+	// Principal is not a property of collection-list.json, so it is never
+	// sent. It is still read from an older payload that carries principal.
+	// The schema's account is a reference to an advertiser account, not a
+	// principal identifier, so a value set here is not copied into it.
+	//
+	// Deprecated: the schema has no such key; it is not sent (still read from
+	// older payloads). Will be removed in the next major version. Use Account.
+	Principal          string                 `json:"-"`
 	BaseCollections    []BaseCollectionSource `json:"base_collections,omitempty"`
 	Filters            *CollectionListFilters `json:"filters,omitempty"`
 	Brand              *BrandReference        `json:"brand,omitempty"`
@@ -1555,6 +1650,26 @@ type CollectionList struct {
 	CreatedAt          string                 `json:"created_at,omitempty"`
 	UpdatedAt          string                 `json:"updated_at,omitempty"`
 	CollectionCount    int                    `json:"collection_count,omitempty"`
+}
+
+// UnmarshalJSON decodes the list and fills the deprecated Principal from a
+// legacy principal key when present, as before it left the wire.
+func (l *CollectionList) UnmarshalJSON(data []byte) error {
+	type collectionList CollectionList
+	var d collectionList
+	if err := json.Unmarshal(data, &d); err != nil {
+		return err
+	}
+	var legacy struct {
+		Principal string `json:"principal"`
+	}
+	if err := json.Unmarshal(data, &legacy); err != nil {
+		return err
+	}
+	d.Principal = legacy.Principal
+	*l = CollectionList(d)
+
+	return nil
 }
 
 // BaseCollectionSource selects collections for a collection list.
@@ -1762,7 +1877,7 @@ type ReportingConsumerStatus struct {
 	DeliveryConfigID              string                        `json:"delivery_config_id"`
 	DeliveryConfigVersion         int                           `json:"delivery_config_version"`
 	ReportDefinitionID            string                        `json:"report_definition_id"`
-	Period                        ReportingConsumerStatusPeriod  `json:"period"`
+	Period                        ReportingConsumerStatusPeriod `json:"period"`
 	ReportingObligationID         string                        `json:"reporting_obligation_id,omitempty"`
 	ReportingRevisionID           string                        `json:"reporting_revision_id,omitempty"`
 	ObservedRevisionContentSHA256 string                        `json:"observed_revision_content_sha256,omitempty"`
@@ -1778,10 +1893,10 @@ type ReportingConsumerStatus struct {
 
 // ReportingStatusResult is one entry in the sync_reporting_status response.
 type ReportingStatusResult struct {
-	Result            string                  `json:"result"`
+	Result            string                   `json:"result"`
 	ConsumerStatus    *ReportingConsumerStatus `json:"consumer_status,omitempty"`
-	ReportingStatusID string                  `json:"reporting_status_id,omitempty"`
-	Errors            []AdcpError             `json:"errors,omitempty"`
+	ReportingStatusID string                   `json:"reporting_status_id,omitempty"`
+	Errors            []AdcpError              `json:"errors,omitempty"`
 }
 
 // ReportingStatusRecordedResult builds a "recorded" result.
@@ -1804,21 +1919,21 @@ func ReportingStatusFailedResult(statusID string, errors ...AdcpError) Reporting
 // ReportingReceipt is a consumer acceptance/rejection of a reporting
 // revision materialization.
 type ReportingReceipt struct {
-	ReportingReceiptID              string   `json:"reporting_receipt_id"`
-	ReportingObligationID           string   `json:"reporting_obligation_id"`
-	ReportingRevisionID             string   `json:"reporting_revision_id"`
-	ReportingMaterializationID      string   `json:"reporting_materialization_id,omitempty"`
-	SupersedesReportingReceiptID    string   `json:"supersedes_reporting_receipt_id,omitempty"`
-	Status                          string   `json:"status"`
-	VerificationProfile             string   `json:"verification_profile,omitempty"`
-	ObservedRowCount                *int     `json:"observed_row_count,omitempty"`
-	ObservedCanonicalContentDigest  string   `json:"observed_canonical_content_digest,omitempty"`
-	ObservedManifestSHA256          string   `json:"observed_manifest_sha256,omitempty"`
-	ObservedNativeVersionRef        string   `json:"observed_native_version_ref,omitempty"`
-	ConsumerCommitRef               string   `json:"consumer_commit_ref,omitempty"`
-	RejectionCodes                  []string `json:"rejection_codes,omitempty"`
-	ObservedAt                      string   `json:"observed_at"`
-	ReceivedAt                      string   `json:"received_at,omitempty"`
+	ReportingReceiptID             string   `json:"reporting_receipt_id"`
+	ReportingObligationID          string   `json:"reporting_obligation_id"`
+	ReportingRevisionID            string   `json:"reporting_revision_id"`
+	ReportingMaterializationID     string   `json:"reporting_materialization_id,omitempty"`
+	SupersedesReportingReceiptID   string   `json:"supersedes_reporting_receipt_id,omitempty"`
+	Status                         string   `json:"status"`
+	VerificationProfile            string   `json:"verification_profile,omitempty"`
+	ObservedRowCount               *int     `json:"observed_row_count,omitempty"`
+	ObservedCanonicalContentDigest string   `json:"observed_canonical_content_digest,omitempty"`
+	ObservedManifestSHA256         string   `json:"observed_manifest_sha256,omitempty"`
+	ObservedNativeVersionRef       string   `json:"observed_native_version_ref,omitempty"`
+	ConsumerCommitRef              string   `json:"consumer_commit_ref,omitempty"`
+	RejectionCodes                 []string `json:"rejection_codes,omitempty"`
+	ObservedAt                     string   `json:"observed_at"`
+	ReceivedAt                     string   `json:"received_at,omitempty"`
 }
 
 // ReportingAdjustmentReceipt is a consumer acceptance/rejection of a

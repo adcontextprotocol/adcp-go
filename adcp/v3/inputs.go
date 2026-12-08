@@ -189,11 +189,68 @@ type AccountInput struct {
 }
 
 // GovernanceAccountInput is a single account in a sync_governance request.
+//
+// Brand and Operator are deprecated and never sent as keys of their own: the
+// schema's accounts item is closed and holds the account key in Account.
+// MarshalJSON maps them into Account for a caller that sets only them, and
+// UnmarshalJSON still reads them from an older payload's top-level keys.
 type GovernanceAccountInput struct {
-	Account          *GovernanceAccount `json:"account,omitempty"`
-	Brand            *BrandReference    `json:"brand,omitempty"`
-	Operator         string             `json:"operator,omitempty"`
-	GovernanceAgents []GovernanceAgent  `json:"governance_agents,omitempty"`
+	// Account is required on the wire and is always encoded; a nil Account
+	// encodes as null, which the schema rejects. When Account is nil and the
+	// deprecated Brand or Operator is set, MarshalJSON encodes them as the
+	// account's brand and operator, the same natural key.
+	Account *GovernanceAccount `json:"account"`
+	// Brand is not a property of the accounts item and is never sent. It is
+	// still read from an older payload's top-level brand; Account is not
+	// mirrored into it.
+	//
+	// Deprecated: the schema has no such key; it is not sent (still read from
+	// older payloads). Use Account.Brand. Will be removed in the next major
+	// version.
+	Brand *BrandReference `json:"-"`
+	// Operator is not a property of the accounts item and is never sent. It is
+	// still read from an older payload's top-level operator; Account is not
+	// mirrored into it.
+	//
+	// Deprecated: the schema has no such key; it is not sent (still read from
+	// older payloads). Use Account.Operator. Will be removed in the next major
+	// version.
+	Operator         string            `json:"-"`
+	GovernanceAgents []GovernanceAgent `json:"governance_agents,omitempty"`
+}
+
+// MarshalJSON always encodes account. A caller that sets only the deprecated
+// Brand or Operator gets them as the account's brand and operator, which is
+// what the schema's account key means; an Account that is set wins.
+func (a GovernanceAccountInput) MarshalJSON() ([]byte, error) {
+	type governanceAccountInput GovernanceAccountInput
+	if a.Account == nil && (a.Brand != nil || a.Operator != "") {
+		a.Account = &GovernanceAccount{Brand: a.Brand, Operator: a.Operator}
+	}
+
+	return json.Marshal(governanceAccountInput(a))
+}
+
+// UnmarshalJSON decodes the item and fills the deprecated Brand and Operator
+// from legacy top-level brand and operator keys when present, as before they
+// left the wire. Account decodes as is and is not copied into them.
+func (a *GovernanceAccountInput) UnmarshalJSON(data []byte) error {
+	type governanceAccountInput GovernanceAccountInput
+	var d governanceAccountInput
+	if err := json.Unmarshal(data, &d); err != nil {
+		return err
+	}
+	var legacy struct {
+		Brand    *BrandReference `json:"brand"`
+		Operator string          `json:"operator"`
+	}
+	if err := json.Unmarshal(data, &legacy); err != nil {
+		return err
+	}
+	d.Brand, d.Operator = legacy.Brand, legacy.Operator
+	*a = GovernanceAccountInput(d)
+
+	return nil
 }
 
 // CreativeInput is a single creative in a sync_creatives request.
