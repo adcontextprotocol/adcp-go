@@ -928,6 +928,140 @@ def optional_numeric_pointer_reports(go_structs):
     return reports
 
 
+REQUIRED_STRING_SCALAR_OK = {
+    # Prefer backing a required string field whose schema rejects "" with a
+    # Validate() method that rejects "" (see adcp/validation.go). Do NOT
+    # switch the field to *string: a nil pointer marshals as absent, which
+    # violates the schema's `required` constraint. Add a waiver only after
+    # confirming "" is actually acceptable for the field despite the schema
+    # constraint, and include the protocol rationale in the reason string.
+    # (type_name, json_name): reason
+    #
+    # The eight entries below are the rule's initial findings on pre-existing
+    # hand-written types (surfaced by #271, tracked on #635): closed-enum discriminator fields and one
+    # identifier field with no Validate() rejecting "" yet. They are waived
+    # so the rule can land without breaking --strict on types it did not
+    # change; each entry names its follow-up. Remove an entry when its
+    # Validate() lands — the corpus test in lint_test.py pins this list.
+    ('CollectionListRef', 'list_id'): (
+        'pre-existing gap (#271): identifier field, no Validate() rejects "" yet; '
+        'tracked on #635 for a Validate() follow-up'
+    ),
+    ('Duration', 'unit'): (
+        'pre-existing gap (#271): closed-enum discriminator, no Validate() rejects '
+        '"" yet; tracked on #635 for a Validate() follow-up'
+    ),
+    ('GovernanceFeature', 'type'): (
+        'pre-existing gap (#271): closed-enum discriminator, no Validate() rejects '
+        '"" yet; tracked on #635 for a Validate() follow-up'
+    ),
+    ('OptimizationGoalCostPerTarget', 'kind'): (
+        'pre-existing gap (#271): closed-enum discriminator, no Validate() rejects '
+        '"" yet; tracked on #635 for a Validate() follow-up'
+    ),
+    ('OptimizationGoalMaximizeValueTarget', 'kind'): (
+        'pre-existing gap (#271): closed-enum discriminator, no Validate() rejects '
+        '"" yet; tracked on #635 for a Validate() follow-up'
+    ),
+    ('OptimizationGoalPerAdSpendTarget', 'kind'): (
+        'pre-existing gap (#271): closed-enum discriminator, no Validate() rejects '
+        '"" yet; tracked on #635 for a Validate() follow-up'
+    ),
+    ('OptimizationGoalThresholdRateTarget', 'kind'): (
+        'pre-existing gap (#271): closed-enum discriminator, no Validate() rejects '
+        '"" yet; tracked on #635 for a Validate() follow-up'
+    ),
+    ('SITransport', 'type'): (
+        'pre-existing gap (#271): closed-enum discriminator, no Validate() rejects '
+        '"" yet; tracked on #635 for a Validate() follow-up'
+    ),
+}
+
+
+def string_empty_invalid(prop):
+    """Return True when schema constraints reject the empty string.
+
+    Known gap: `minLength`/`enum`/`const` inside `anyOf` or `oneOf` branches
+    is not inspected — matches the existing behavior of
+    `numeric_zero_invalid`. `pattern` is not inspected either: deciding
+    whether a pattern accepts "" requires evaluating it against "", which
+    is deferred to a follow-up.
+    """
+    min_length = prop.get('minLength')
+    if min_length is not None:
+        try:
+            if int(min_length) >= 1:
+                return True
+        except (TypeError, ValueError):
+            pass
+
+    enum = prop.get('enum')
+    if enum is not None and '' not in enum:
+        return True
+
+    const = prop.get('const')
+    if const is not None and const != '':
+        return True
+
+    return False
+
+
+def required_string_zero_candidate(json_name, prop, required_set):
+    """Return True when a required string field's Go zero value is invalid."""
+    if json_name not in required_set:
+        return False
+    if prop.get('type') != 'string':
+        return False
+    return string_empty_invalid(prop)
+
+
+def required_string_zero_violates_reports(go_structs):
+    """Find required string fields whose Go zero value ("") is schema-invalid.
+
+    The remediation is `string` backed by a Validate() that rejects "" —
+    never *string, whose nil would omit a required field from the wire.
+
+    Hand-written types only. The generator emits plain `string` for every
+    required string field by design, so the generated corpus carries ~100
+    such fields (discriminator enums such as Placement.kind among them)
+    with no per-field Validate() remediation available in this lint;
+    flagging them would be unactionable noise. Generator-side enforcement
+    belongs with the generator and is tracked as a follow-up on #635.
+    """
+    reports = []
+
+    for type_name, go_fields in sorted(go_structs.items()):
+        schema_spec = resolve_schema_spec(type_name)
+        if schema_spec is None:
+            continue
+        try:
+            schema = load_schema_spec(schema_spec)
+        except SCHEMA_RESOLUTION_ERRORS:
+            continue
+        props = gen.schema_properties(schema)
+        required_set = gen.schema_required_names(schema)
+        fields_by_json = {tag: go_type for _, go_type, tag, _ in go_fields}
+        for json_name, prop in props.items():
+            if not isinstance(prop, dict):
+                continue
+            if not required_string_zero_candidate(json_name, prop, required_set):
+                continue
+            go_type = fields_by_json.get(json_name)
+            if go_type == 'string' and (
+                type_name, json_name,
+            ) not in REQUIRED_STRING_SCALAR_OK:
+                reports.append({
+                    'owner': 'hand-written',
+                    'type': type_name,
+                    'schema': schema_spec,
+                    'json': json_name,
+                    'go_type': go_type,
+                    'description': prop.get('description', ''),
+                })
+
+    return reports
+
+
 def resolve_schema_spec(type_name):
     """Return schema spec for `type_name`, or None."""
     if type_name in EXPLICIT_SCHEMA:
@@ -1060,6 +1194,7 @@ def main():
     )
     optional_bool_reports = optional_bool_pointer_reports(go_structs)
     optional_numeric_reports = optional_numeric_pointer_reports(go_structs)
+    required_string_reports = required_string_zero_violates_reports(go_structs)
     hand_written_inline_schema_divergence = validate_hand_written_inline_schema_divergence()
     hand_written_inline_reports = validate_hand_written_inline_schema_specs(go_structs)
     reports.extend(hand_written_inline_reports)
@@ -1094,6 +1229,7 @@ def main():
             'custom_wire_field_errors': custom_wire_field_errors,
             'optional_bool_pointer': optional_bool_reports,
             'optional_numeric_pointer': optional_numeric_reports,
+            'required_string_zero': required_string_reports,
         }
         print(json.dumps(out, indent=2))
     else:
@@ -1228,6 +1364,19 @@ def main():
                 print(f'    Go type: {r["go_type"]}')
                 print('    fix:     use *int/*float64 or add an OPTIONAL_NUMERIC_SCALAR_OK waiver')
             print()
+        if required_string_reports:
+            print(
+                'Required string zero-value issues in '
+                f'{len(required_string_reports)} field(s):'
+            )
+            for r in required_string_reports:
+                print()
+                print(f'  {r["type"]}.{r["json"]}  ({r["schema"]})')
+                print(f'    owner:   {r["owner"]}')
+                print(f'    Go type: {r["go_type"]}')
+                print('    fix:     keep string and reject "" in Validate() — do not use '
+                      '*string, whose nil would omit a required field')
+            print()
         if reports:
             print(f'Schema drift detected in {len(reports)} type(s):')
             for r in reports:
@@ -1262,6 +1411,7 @@ def main():
         or bool(optional_bool_reports)
         or bool(reports)
         or bool(optional_numeric_reports)
+        or bool(required_string_reports)
         or (args.strict and bool(no_schema))
     )
     return 1 if (args.strict and has_problems) else 0
