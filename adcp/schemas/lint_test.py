@@ -809,7 +809,7 @@ class RequiredStringZeroLintTest(unittest.TestCase):
 
     def test_required_string_lint_waivers_match_current_schema_findings(self):
         # The eight REQUIRED_STRING_SCALAR_OK entries are the rule's initial
-        # findings on pre-existing types (#271). With the waivers removed the
+        # findings on pre-existing types (surfaced by #271, tracked on #635). With the waivers removed the
         # corpus must report exactly those eight — no more, no fewer — so a
         # stale waiver (field fixed or renamed) fails here instead of
         # silently masking the rule.

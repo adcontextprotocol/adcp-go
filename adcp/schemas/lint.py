@@ -938,42 +938,42 @@ REQUIRED_STRING_SCALAR_OK = {
     # (type_name, json_name): reason
     #
     # The eight entries below are the rule's initial findings on pre-existing
-    # hand-written types (#271): closed-enum discriminator fields and one
+    # hand-written types (surfaced by #271, tracked on #635): closed-enum discriminator fields and one
     # identifier field with no Validate() rejecting "" yet. They are waived
     # so the rule can land without breaking --strict on types it did not
     # change; each entry names its follow-up. Remove an entry when its
     # Validate() lands — the corpus test in lint_test.py pins this list.
     ('CollectionListRef', 'list_id'): (
         'pre-existing gap (#271): identifier field, no Validate() rejects "" yet; '
-        'tracked on #271 for a Validate() follow-up'
+        'tracked on #635 for a Validate() follow-up'
     ),
     ('Duration', 'unit'): (
         'pre-existing gap (#271): closed-enum discriminator, no Validate() rejects '
-        '"" yet; tracked on #271 for a Validate() follow-up'
+        '"" yet; tracked on #635 for a Validate() follow-up'
     ),
     ('GovernanceFeature', 'type'): (
         'pre-existing gap (#271): closed-enum discriminator, no Validate() rejects '
-        '"" yet; tracked on #271 for a Validate() follow-up'
+        '"" yet; tracked on #635 for a Validate() follow-up'
     ),
     ('OptimizationGoalCostPerTarget', 'kind'): (
         'pre-existing gap (#271): closed-enum discriminator, no Validate() rejects '
-        '"" yet; tracked on #271 for a Validate() follow-up'
+        '"" yet; tracked on #635 for a Validate() follow-up'
     ),
     ('OptimizationGoalMaximizeValueTarget', 'kind'): (
         'pre-existing gap (#271): closed-enum discriminator, no Validate() rejects '
-        '"" yet; tracked on #271 for a Validate() follow-up'
+        '"" yet; tracked on #635 for a Validate() follow-up'
     ),
     ('OptimizationGoalPerAdSpendTarget', 'kind'): (
         'pre-existing gap (#271): closed-enum discriminator, no Validate() rejects '
-        '"" yet; tracked on #271 for a Validate() follow-up'
+        '"" yet; tracked on #635 for a Validate() follow-up'
     ),
     ('OptimizationGoalThresholdRateTarget', 'kind'): (
         'pre-existing gap (#271): closed-enum discriminator, no Validate() rejects '
-        '"" yet; tracked on #271 for a Validate() follow-up'
+        '"" yet; tracked on #635 for a Validate() follow-up'
     ),
     ('SITransport', 'type'): (
         'pre-existing gap (#271): closed-enum discriminator, no Validate() rejects '
-        '"" yet; tracked on #271 for a Validate() follow-up'
+        '"" yet; tracked on #635 for a Validate() follow-up'
     ),
 }
 
@@ -1026,7 +1026,7 @@ def required_string_zero_violates_reports(go_structs):
     such fields (discriminator enums such as Placement.kind among them)
     with no per-field Validate() remediation available in this lint;
     flagging them would be unactionable noise. Generator-side enforcement
-    belongs with the generator and is tracked as a follow-up on #271.
+    belongs with the generator and is tracked as a follow-up on #635.
     """
     reports = []
 
