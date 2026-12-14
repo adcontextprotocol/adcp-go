@@ -750,12 +750,14 @@ class RequiredStringZeroLintTest(unittest.TestCase):
             (r["type"], r["json"]) for r in reports
         ])
 
-    def test_required_string_lint_catches_generated_string(self):
+    def test_required_string_lint_ignores_generated_types(self):
+        # Generated types are out of scope for this rule: the generator emits
+        # plain string for required string fields by design (see the
+        # required_string_zero_violates_reports docstring).
         schema = {
             "type": "object",
             "properties": {
                 "name": {"type": "string", "minLength": 1},
-                "nickname": {"type": "string", "minLength": 1},
             },
             "required": ["name"],
         }
@@ -766,19 +768,13 @@ class RequiredStringZeroLintTest(unittest.TestCase):
             "schema_obj": schema,
         }
 
-        def field_go_type_info(type_name, json_name, prop, required_set):
-            return ("string", None)
-
         with (
             mock.patch.object(lint.gen, "generated_schema_entries", return_value=[entry]),
-            mock.patch.object(lint.gen, "field_go_type_info", side_effect=field_go_type_info),
             mock.patch.object(lint, "resolve_schema_spec", return_value=None),
         ):
             reports = lint.required_string_zero_violates_reports({})
 
-        self.assertEqual([("GeneratedShape", "name")], [
-            (r["type"], r["json"]) for r in reports
-        ])
+        self.assertEqual([], reports)
 
     def test_required_string_lint_honors_explicit_waivers(self):
         schema = {

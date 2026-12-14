@@ -981,33 +981,15 @@ def required_string_zero_violates_reports(go_structs):
 
     The remediation is `string` backed by a Validate() that rejects "" —
     never *string, whose nil would omit a required field from the wire.
+
+    Hand-written types only. The generator emits plain `string` for every
+    required string field by design, so the generated corpus carries ~100
+    such fields (discriminator enums such as Placement.kind among them)
+    with no per-field Validate() remediation available in this lint;
+    flagging them would be unactionable noise. Generator-side enforcement
+    belongs with the generator and is tracked as a follow-up on #271.
     """
     reports = []
-
-    for entry in gen.generated_schema_entries():
-        if entry['kind'] != 'struct':
-            continue
-        props = gen.schema_properties(entry['schema_obj'])
-        required_set = gen.schema_required_names(entry['schema_obj'])
-        for json_name, prop in props.items():
-            if not isinstance(prop, dict):
-                continue
-            if not required_string_zero_candidate(json_name, prop, required_set):
-                continue
-            go_type, _ = gen.field_go_type_info(
-                entry['name'], json_name, prop, required_set,
-            )
-            if go_type == 'string' and (
-                entry['name'], json_name,
-            ) not in REQUIRED_STRING_SCALAR_OK:
-                reports.append({
-                    'owner': 'generated',
-                    'type': entry['name'],
-                    'schema': entry['schema'],
-                    'json': json_name,
-                    'go_type': go_type,
-                    'description': prop.get('description', ''),
-                })
 
     for type_name, go_fields in sorted(go_structs.items()):
         schema_spec = resolve_schema_spec(type_name)
