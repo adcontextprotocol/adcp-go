@@ -803,14 +803,23 @@ class RequiredStringZeroLintTest(unittest.TestCase):
 
         self.assertEqual([], reports)
 
-    def test_required_string_lint_current_schema_findings_are_pinned(self):
-        # The rule's initial findings on the current corpus: seven closed-enum
-        # discriminator fields (kind/type/unit) and CollectionListRef.list_id.
-        # Each needs a Validate() that rejects "" (or a REQUIRED_STRING_SCALAR_OK
-        # waiver with protocol rationale); fixing one means removing it here.
-        # The waiver table itself stays empty — these stay visible in the
-        # lint report until they are fixed.
+    def test_required_string_lint_current_schema_is_clean(self):
         reports = lint.required_string_zero_violates_reports(lint.parse_go_structs())
+        self.assertEqual([], sorted((r["type"], r["json"]) for r in reports))
+
+    def test_required_string_lint_waivers_match_current_schema_findings(self):
+        # The eight REQUIRED_STRING_SCALAR_OK entries are the rule's initial
+        # findings on pre-existing types (#271). With the waivers removed the
+        # corpus must report exactly those eight — no more, no fewer — so a
+        # stale waiver (field fixed or renamed) fails here instead of
+        # silently masking the rule.
+        original_waivers = lint.REQUIRED_STRING_SCALAR_OK
+        try:
+            lint.REQUIRED_STRING_SCALAR_OK = {}
+            reports = lint.required_string_zero_violates_reports(lint.parse_go_structs())
+        finally:
+            lint.REQUIRED_STRING_SCALAR_OK = original_waivers
+
         self.assertEqual([
             ("CollectionListRef", "list_id"),
             ("Duration", "unit"),
@@ -821,6 +830,10 @@ class RequiredStringZeroLintTest(unittest.TestCase):
             ("OptimizationGoalThresholdRateTarget", "kind"),
             ("SITransport", "type"),
         ], sorted((r["type"], r["json"]) for r in reports))
+        self.assertEqual(
+            sorted(lint.REQUIRED_STRING_SCALAR_OK),
+            sorted((r["type"], r["json"]) for r in reports),
+        )
 
 
 if __name__ == "__main__":
