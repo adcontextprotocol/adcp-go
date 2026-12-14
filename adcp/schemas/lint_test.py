@@ -805,7 +805,7 @@ class RequiredStringZeroLintTest(unittest.TestCase):
 
     def test_required_string_lint_current_schema_is_clean(self):
         reports = lint.required_string_zero_violates_reports(lint.parse_go_structs())
-        self.assertEqual([], reports)
+        self.assertEqual([], sorted((r["type"], r["json"]) for r in reports))
 
 
 if __name__ == "__main__":
