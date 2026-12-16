@@ -70,6 +70,7 @@ PROTECTED=(
   generate_test.py
   lint.py
   lint_test.py
+  legacy_value_numbers.txt
 )
 
 VERSION="${1:-$(cat "$VERSION_FILE" | tr -d '[:space:]')}"
