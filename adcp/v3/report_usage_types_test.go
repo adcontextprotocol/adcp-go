@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Each round-trip fixture validates against its AdCP 3.2.2 schema. The first
+// Each round-trip fixture validates against its schema in the pinned bundle. The first
 // two request fixtures and the two response fixtures that follow are the
 // schemas' own examples. The others cover what the examples do not: every
 // optional field of a usage record, an explicit zero in each optional quantity,

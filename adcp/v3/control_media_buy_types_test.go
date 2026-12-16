@@ -12,7 +12,7 @@ import (
 
 // control_media_buy: a request with revision-checked controls and a response
 // that is a union discriminated by status (completed, failed, submitted).
-// Every wire fixture validates against its AdCP 3.2.2 schema, and decoding it into
+// Every wire fixture validates against its schema in the pinned bundle, and decoding it into
 // the generated type and encoding it back must reproduce it exactly, so a
 // dropped or renamed field fails the test. The fixtures carry an explicit zero
 // or false wherever one is valid.

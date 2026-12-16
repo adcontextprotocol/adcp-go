@@ -112,7 +112,7 @@ func requireSchemaBundle(t testing.TB) *schemaBundle {
 // recorded against. TestKnownInvalidFixturesWellFormed fails when schemas/
 // holds another version, so a bundle bump re-reads every entry: a failure that
 // the new bundle fixes or moves is removed or re-recorded, never left behind.
-const knownInvalidFixturesBundle = "3.2.2"
+const knownInvalidFixturesBundle = "3.3.7"
 
 // knownInvalidFixture records one fixture that does not validate because of
 // the Go types, not because the fixture is wrong.
@@ -439,24 +439,6 @@ var re2Translations = []re2Translation{
 		NoMatch:  []string{"https://ads.example/a b", "https://ads.example/a\u00a0b", "https://ads.example/a\tb", "https://ads.example/%zz", "ftp://x.example/", "https://ads.example/a\ufeffb"},
 	},
 	{
-		Original: `^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\[)(?!\d+(?:\.\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?::\d+)?(?:/|$)`,
-		RE2:      `^https://(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?::\d+)?(?:/|$)`,
-		Reason: "Each lookahead excludes only strings the rest already rejects: the authority must be dot-separated labels ending in an " +
-			"alphabetic TLD, optionally :port, then / or the end, so it holds no @, is never bare localhost, never starts with [ and never ends in a digit.",
-		At: []string{
-			"core/reporting-canonical-content-digest.json#/properties/canonicalization_uri/pattern",
-			"core/reporting-delivery-capabilities.json#/properties/operations_contact/properties/url/pattern",
-			"core/reporting-delivery-offering.json#/properties/report_definition_uri/pattern",
-			"core/reporting-delivery-offering.json#/properties/reporting_profile/properties/canonicalization_uri/pattern",
-			"core/reporting-delivery-offering.json#/properties/reporting_profile/properties/schema_uri/pattern",
-			"core/reporting-reliability-statistics.json#/properties/evidence/properties/attestation_uri/pattern",
-			"core/reporting-revision.json#/properties/report_definition_uri/pattern",
-			"core/reporting-revision.json#/properties/schema_uri/pattern",
-		},
-		Match:   []string{"https://reports.example.com/v1/def.json", "https://a.example.org:8443/", "https://cdn.example.co"},
-		NoMatch: []string{"https://user@example.com/", "https://localhost/", "https://localhost:8080/x", "https://[::1]/", "https://127.0.0.1/", "http://example.com/", "https://example.com@evil/"},
-	},
-	{
 		Original: `^P(?=\d|T)(?=.*\d)(?:\d+Y)?(?:\d+M)?(?:\d+D)?(?:T(?=\d)(?:\d+H)?(?:\d+M)?(?:\d+S)?)?$`,
 		RE2:      `^P(?:` + isoDurationDate + `(?:` + isoDurationTime + `)?|` + isoDurationTime + `)$`,
 		Reason:   "The lookaheads require at least one component and at least one component after T; the RE2 form lists the non-empty date and time parts instead.",
@@ -493,6 +475,8 @@ var re2Translations = []re2Translation{
 		RE2:      `^P(?:\d+Y(\d+M)?(\d+D)?(T(\d+H)?(\d+M)?(\d+S)?)?|\d+M(\d+D)?(T(\d+H)?(\d+M)?(\d+S)?)?|\d+D(T(\d+H)?(\d+M)?(\d+S)?)?|T(\d+H)?(\d+M)?(\d+S)?)$`,
 		Reason:   "(?!$) rejects a bare P; the RE2 form lists the alternatives that start with a component or with T.",
 		At: []string{
+			"core/creative-review-sla.json#/properties/completion_max/pattern",
+			"core/creative-review-sla.json#/properties/response_max/pattern",
 			"core/sla-window.json#/properties/completion_max/pattern",
 			"core/sla-window.json#/properties/response_max/pattern",
 		},
@@ -504,9 +488,9 @@ var re2Translations = []re2Translation{
 		RE2:      `^P(?:[0-9]+D(?:` + slaDurationTime + `)?|` + slaDurationTime + `)$`,
 		Reason:   "(?!$) rejects a bare P and T(?=[0-9]) a T with no component; the RE2 form lists a day part, a time part, or both.",
 		At: []string{
+			"core/creative-review-sla.json#/allOf/0/then/properties/completion_max/pattern",
+			"core/creative-review-sla.json#/allOf/0/then/properties/response_max/pattern",
 			"core/escalation-sla.json#/properties/response_max/pattern",
-			"core/sla-window.json#/allOf/0/then/properties/completion_max/pattern",
-			"core/sla-window.json#/allOf/0/then/properties/response_max/pattern",
 		},
 		Match:   []string{"P1D", "P0D", "PT4H", "PT15M", "PT30S", "P1DT2H", "PT1H30M"},
 		NoMatch: []string{"P", "PT", "P1DT", "P1Y", "P1M", "1D", "P1H", "PT1D"},
