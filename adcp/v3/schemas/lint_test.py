@@ -771,6 +771,7 @@ class KnownSchemaGapsLintTest(unittest.TestCase):
             "validate_union_schema_specs",
             "validate_required_properties_declared",
             "validate_allof_ref_extensions",
+            "validate_round_trip_cases",
             "validate_custom_wire_fields",
             "optional_bool_pointer_reports",
             "optional_numeric_pointer_reports",
@@ -1630,7 +1631,7 @@ class AllOfRefExtensionLintTest(unittest.TestCase):
             "type": "object",
             "properties": {
                 "item": {
-                    "allOf": [{"$ref": "https://adcontextprotocol.org/schemas/3.3.4/core/installment-change.json"}],
+                    "allOf": [{"$ref": "https://adcontextprotocol.org/schemas/3.3.5/core/installment-change.json"}],
                     "properties": {"product_id": {"type": "string"}},
                 },
             },
@@ -1638,6 +1639,58 @@ class AllOfRefExtensionLintTest(unittest.TestCase):
         entries = [{"name": "Holder", "schema": "x.json", "schema_obj": schema, "kind": "struct"}]
         with mock.patch.object(lint.gen, "generated_schema_entries", return_value=entries):
             self.assertEqual([], lint.validate_allof_ref_extensions())
+
+
+class RoundTripCasesLintTest(unittest.TestCase):
+    def cases_file(self, data):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        path = Path(directory.name) / "cases.json"
+        path.write_text(json.dumps(data))
+        return path
+
+    def entry(self, name="Holder"):
+        schema = {"type": "object", "properties": {"a": {"type": "string"}, "b": {"type": "string"}}}
+        return [{"name": name, "schema": "x.json", "schema_obj": schema, "kind": "struct"}]
+
+    def check(self, types, entries=None, bundle=None):
+        path = self.cases_file({"bundle": bundle or lint.SCRIPT_DIR.joinpath("VERSION").read_text().strip(), "types": types})
+        with mock.patch.object(lint.gen, "generated_schema_entries", return_value=entries or self.entry()):
+            return lint.validate_round_trip_cases(path)
+
+    def test_a_type_whose_properties_all_have_a_payload_is_covered(self):
+        types = {"Holder": {"schema": "x.json", "cases": [{"payload": {"a": "x", "b": "y"}}], "unreachable": {}}}
+        self.assertEqual([], self.check(types))
+
+    def test_a_property_with_no_payload_and_no_reason_is_reported(self):
+        types = {"Holder": {"schema": "x.json", "cases": [{"payload": {"a": "x"}}], "unreachable": {}}}
+        self.assertEqual(["Holder.b is in no payload and has no recorded reason"], self.check(types))
+
+    def test_a_recorded_reason_counts_as_covered_and_a_stale_one_is_reported(self):
+        types = {"Holder": {"schema": "x.json", "cases": [{"payload": {"a": "x"}}], "unreachable": {"b": "no pattern value"}}}
+        self.assertEqual([], self.check(types))
+        types["Holder"]["unreachable"]["a"] = "no pattern value"
+        self.assertEqual(["Holder.a is covered and also listed as unreachable"], self.check(types))
+
+    def test_a_new_type_and_a_removed_type_are_reported(self):
+        self.assertEqual(["Holder has no cases"], self.check({}))
+        types = {
+            "Holder": {"schema": "x.json", "cases": [{"payload": {"a": "x", "b": "y"}}], "unreachable": {}},
+            "Gone": {"schema": "y.json", "cases": [], "unreachable": {}},
+        }
+        self.assertEqual(["Gone has cases but is no longer a generated struct"], self.check(types))
+
+    def test_cases_for_another_bundle_are_reported(self):
+        types = {"Holder": {"schema": "x.json", "cases": [{"payload": {"a": "x", "b": "y"}}], "unreachable": {}}}
+        self.assertEqual(
+            [f'cases are for bundle 0.0.1, the pin is {lint.SCRIPT_DIR.joinpath("VERSION").read_text().strip()}'],
+            self.check(types, bundle="0.0.1"),
+        )
+
+    @unittest.skipUnless(lint.ROUND_TRIP_CASES.exists() and (lint.SCRIPT_DIR / "core" / "product.json").exists(),
+                         "cases or the bundle are not present")
+    def test_the_committed_cases_cover_the_bundle(self):
+        self.assertEqual([], lint.validate_round_trip_cases())
 
 
 if __name__ == "__main__":
