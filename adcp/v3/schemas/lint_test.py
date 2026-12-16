@@ -698,15 +698,15 @@ class RequiredPropertiesDeclaredLintTest(unittest.TestCase):
         self.assertEqual([], lint.validate_required_properties_declared())
 
     @unittest.skipUnless(VALIDATE_INPUT_RESULT_SCHEMA_EXISTS, "validate_input schemas are not present")
-    def test_validate_input_warning_still_requires_an_undeclared_field(self):
+    def test_validate_input_warning_now_declares_its_required_field(self):
+        # 3.3 declares `field` on the warning item. ValidateInputWarning stays
+        # hand-written: it takes the violation shape, whose `retry_with` the
+        # warning schema leaves undefined, and a generated struct without it
+        # would remove an exported field from callers.
         schema = lint.load_schema_spec(VALIDATE_INPUT_WARNING_SCHEMA_SPEC)
         undeclared = set(lint.gen.schema_required_names(schema)) - set(lint.gen.schema_properties(schema))
-        message = (
-            "the validate_input warning shape changed upstream: once it declares field, move "
-            "ValidateInputWarning back from types.go and KNOWN_TYPES to INLINE_SCHEMA_TYPES"
-        )
-        self.assertEqual({"field"}, undeclared, message)
-        self.assertEqual({"rule", "expected", "predicted"}, set(lint.gen.schema_properties(schema)), message)
+        self.assertEqual(set(), undeclared)
+        self.assertEqual({"rule", "field", "expected", "predicted"}, set(lint.gen.schema_properties(schema)))
 
     def test_required_but_undeclared_property_is_reported(self):
         schema = {
@@ -770,6 +770,7 @@ class KnownSchemaGapsLintTest(unittest.TestCase):
             "validate_cross_type_inline_hints",
             "validate_union_schema_specs",
             "validate_required_properties_declared",
+            "validate_allof_ref_extensions",
             "validate_custom_wire_fields",
             "optional_bool_pointer_reports",
             "optional_numeric_pointer_reports",
@@ -1606,6 +1607,37 @@ class WaiverDerivationLintTest(unittest.TestCase):
         self.assertIn(("Plan", "optional_bool_pointer", "human_review_required"), reported)
 
 
+class AllOfRefExtensionLintTest(unittest.TestCase):
+    """A field whose schema is a $ref plus extra properties may not be typed as
+    the bare ref: the extra properties would be dropped on decode."""
+
+    def test_the_generated_types_have_no_such_field(self):
+        self.assertEqual([], lint.validate_allof_ref_extensions())
+
+    def test_the_refinement_result_shape_is_reported_without_its_own_type(self):
+        hints = {
+            key: value for key, value in lint.gen.INLINE_TYPE_HINTS.items()
+            if key != ("RefinementResult", "unsatisfied_installment_changes")
+        }
+        with mock.patch.object(lint.gen, "INLINE_TYPE_HINTS", hints):
+            reports = lint.validate_allof_ref_extensions()
+        found = [r for r in reports if (r["type"], r["json"]) == ("RefinementResult", "unsatisfied_installment_changes")]
+        self.assertEqual(1, len(found), reports)
+        self.assertEqual(["reason"], found[0]["dropped"])
+
+    def test_an_extension_that_adds_nothing_new_is_not_reported(self):
+        schema = {
+            "type": "object",
+            "properties": {
+                "item": {
+                    "allOf": [{"$ref": "https://adcontextprotocol.org/schemas/3.3.4/core/installment-change.json"}],
+                    "properties": {"product_id": {"type": "string"}},
+                },
+            },
+        }
+        entries = [{"name": "Holder", "schema": "x.json", "schema_obj": schema, "kind": "struct"}]
+        with mock.patch.object(lint.gen, "generated_schema_entries", return_value=entries):
+            self.assertEqual([], lint.validate_allof_ref_extensions())
 
 
 if __name__ == "__main__":
