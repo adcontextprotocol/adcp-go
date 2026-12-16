@@ -290,11 +290,15 @@ func loadMergeSchemas(dir string, ctx *loadContext) error {
 
 // mergeAllOfProperties returns the additional property names (and their
 // schemas) plus required-set entries contributed by allOf $refs that appear in
-// overlay.MergeRefs. Properties already declared on the parent take
-// precedence and are skipped here. Returned names preserve the upstream
-// schema's PropertyOrder; merged names are prepended to the parent's order so
-// envelope-style fields render before per-task fields, matching the inlined
-// pattern on request schemas.
+// overlay.MergeRefs. A whitelisted schema is found whether the parent lists it
+// directly or reaches it through another allOf schema of the merge directory:
+// AdCP 3.3 moved the version envelope of the Trusted Match responses behind
+// core/protocol-envelope.json, which composes it. Only whitelisted schemas
+// contribute; the schemas in between add nothing. Properties already declared
+// on the parent take precedence and are skipped here. Returned names preserve
+// the upstream schema's PropertyOrder; merged names are prepended to the
+// parent's order so envelope-style fields render before per-task fields,
+// matching the inlined pattern on request schemas.
 func mergeAllOfProperties(parent *jsonschema.Schema, ctx *loadContext, parentRequired map[string]bool) (orderedNames []string, props map[string]*jsonschema.Schema, addedRequired []string) {
 	if len(parent.AllOf) == 0 || ctx.mergeReg == nil || ctx.overlay == nil || len(ctx.overlay.MergeRefs) == 0 {
 		return nil, nil, nil
@@ -306,49 +310,60 @@ func mergeAllOfProperties(parent *jsonschema.Schema, ctx *loadContext, parentReq
 	}
 	props = make(map[string]*jsonschema.Schema)
 	seen := make(map[string]bool)
-	for _, sub := range parent.AllOf {
-		if sub == nil || sub.Ref == "" {
-			continue
-		}
-		if !whitelist[sub.Ref] && !whitelist[canonicalizeRef(sub.Ref)] {
-			continue
-		}
-		ref, ok := ctx.mergeReg[sub.Ref]
-		if !ok {
-			ref = ctx.mergeReg[canonicalizeRef(sub.Ref)]
-		}
-		if ref == nil {
-			continue
-		}
-		order := ref.PropertyOrder
-		if len(order) == 0 {
-			for name := range ref.Properties {
-				order = append(order, name)
-			}
-			sort.Strings(order)
-		}
-		for _, name := range order {
-			if _, ok := parent.Properties[name]; ok {
-				continue // parent wins
-			}
-			if seen[name] {
+	visited := make(map[string]bool)
+	var walk func(allOf []*jsonschema.Schema)
+	walk = func(allOf []*jsonschema.Schema) {
+		for _, sub := range allOf {
+			if sub == nil || sub.Ref == "" {
 				continue
 			}
-			prop, ok := ref.Properties[name]
+			ref, ok := ctx.mergeReg[sub.Ref]
 			if !ok {
+				ref = ctx.mergeReg[canonicalizeRef(sub.Ref)]
+			}
+			if !whitelist[sub.Ref] && !whitelist[canonicalizeRef(sub.Ref)] {
+				// Not merged itself; its own allOf may reach a whitelisted schema.
+				key := canonicalizeRef(sub.Ref)
+				if ref != nil && !visited[key] {
+					visited[key] = true
+					walk(ref.AllOf)
+				}
 				continue
 			}
-			seen[name] = true
-			orderedNames = append(orderedNames, name)
-			props[name] = prop
-		}
-		for _, r := range ref.Required {
-			if parentRequired[r] {
+			if ref == nil {
 				continue
 			}
-			addedRequired = append(addedRequired, r)
+			order := ref.PropertyOrder
+			if len(order) == 0 {
+				for name := range ref.Properties {
+					order = append(order, name)
+				}
+				sort.Strings(order)
+			}
+			for _, name := range order {
+				if _, ok := parent.Properties[name]; ok {
+					continue // parent wins
+				}
+				if seen[name] {
+					continue
+				}
+				prop, ok := ref.Properties[name]
+				if !ok {
+					continue
+				}
+				seen[name] = true
+				orderedNames = append(orderedNames, name)
+				props[name] = prop
+			}
+			for _, r := range ref.Required {
+				if parentRequired[r] {
+					continue
+				}
+				addedRequired = append(addedRequired, r)
+			}
 		}
 	}
+	walk(parent.AllOf)
 	return orderedNames, props, addedRequired
 }
 
