@@ -442,3 +442,12 @@ func TestWireCodeTargetURIMalformedOnWebhook(t *testing.T) {
 	assert.Equal(t, "request_target_uri_malformed", e.WireCode(ProfileRequestSigning))
 	assert.Equal(t, "webhook_signature_header_malformed", e.WireCode(ProfileWebhookSigning))
 }
+
+// TestMiddlewareObserveOnlyPassesUncanonicalizableHost pins that a Host header
+// that @target-uri canonicalization refuses passes through under ObserveOnly on
+// every profile, as it did before AdCP 3.3 (the signature then failed
+// verification), and is a 401 otherwise.
+func TestMiddlewareObserveOnlyPassesUncanonicalizableHost(t *testing.T) {
+	runCanonicalizationCase(t, func(r *http.Request) { r.Host = "::1" },
+		map[string]bool{"default": true, "rfc8941": true, "webhook": true})
+}
