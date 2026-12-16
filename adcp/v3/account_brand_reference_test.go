@@ -132,9 +132,8 @@ func TestAccountReferenceThroughGetMediaBuyDeliveryRequest(t *testing.T) {
 // AdCP 3.3 opens these objects (additionalProperties: true), so a seller on
 // 3.3 may send keys this SDK does not know. The types follow the repo's
 // convention for open objects, plain structs that ignore unknown keys on
-// decode: the decode succeeds and every known field is kept. The payload is not
-// valid against the 3.2.2 schemas, which close the objects, so it does not go
-// through assertSchemaValid.
+// decode: the decode succeeds and every known field is kept. The payload carries
+// keys that no schema declares, so it does not go through assertSchemaValid.
 func TestAccountReferenceIgnoresUnknownKeys(t *testing.T) {
 	var ref AccountReference
 	require.NoError(t, json.Unmarshal([]byte(`{

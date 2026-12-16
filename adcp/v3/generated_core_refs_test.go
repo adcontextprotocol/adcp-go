@@ -302,6 +302,7 @@ func TestGeneratedCoreRefsAcrossSurfacesMarshalTypedFields(t *testing.T) {
 			name:   "governance findings",
 			schema: "governance/check-governance-response.json",
 			value: CheckGovernanceResponse{
+				Status:      TaskStatusCompleted,
 				CheckID:     "check-1",
 				Verdict:     "denied",
 				PlanID:      "plan-1",
@@ -325,6 +326,7 @@ func TestGeneratedCoreRefsAcrossSurfacesMarshalTypedFields(t *testing.T) {
 			name:   "governance conditions",
 			schema: "governance/check-governance-response.json",
 			value: CheckGovernanceResponse{
+				Status:      TaskStatusCompleted,
 				CheckID:     "check-1",
 				Verdict:     "conditions",
 				PlanID:      "plan-1",
@@ -422,6 +424,7 @@ func TestGeneratedCoreRefsAcrossSurfacesMarshalTypedFields(t *testing.T) {
 			name:   "report plan outcome findings",
 			schema: "governance/report-plan-outcome-response.json",
 			value: ReportPlanOutcomeResponse{
+				Status:       TaskStatusCompleted,
 				OutcomeID:    "outcome-1",
 				OutcomeState: "findings",
 				Findings: []ReportPlanOutcomeFinding{{
@@ -768,6 +771,7 @@ func TestGeneratedCoreRefsAcrossSurfacesMarshalTypedFields(t *testing.T) {
 
 func TestCheckGovernanceConditionsRoundTrip(t *testing.T) {
 	resp := CheckGovernanceResponse{
+		Status:      TaskStatusCompleted,
 		CheckID:     "check-1",
 		Verdict:     "conditions",
 		PlanID:      "plan-1",
@@ -804,7 +808,7 @@ func TestCheckGovernanceConditionsRoundTrip(t *testing.T) {
 		t.Fatal("HasRequiredValue = false, want true")
 	}
 
-	raw = []byte(`{"check_id":"check-1","verdict":"conditions","plan_id":"plan-1","expires_at":"2026-06-01T00:00:00Z","explanation":"Approval requires a smaller budget.","conditions":[{"field":"planned_delivery.total_budget","required_value":null,"reason":"Unset budget."}]}`)
+	raw = []byte(`{"status":"completed","check_id":"check-1","verdict":"conditions","plan_id":"plan-1","expires_at":"2026-06-01T00:00:00Z","explanation":"Approval requires a smaller budget.","conditions":[{"field":"planned_delivery.total_budget","required_value":null,"reason":"Unset budget."}]}`)
 	assertSchemaValid(t, "governance/check-governance-response.json", raw)
 	if err := json.Unmarshal(raw, &decoded); err != nil {
 		t.Fatalf("unmarshal explicit null condition: %v", err)
@@ -824,7 +828,7 @@ func TestCheckGovernanceConditionsRoundTrip(t *testing.T) {
 		t.Fatalf("explicit null condition did not re-marshal required_value:null:\n%s", raw)
 	}
 
-	raw = []byte(`{"check_id":"check-1","verdict":"conditions","plan_id":"plan-1","expires_at":"2026-06-01T00:00:00Z","explanation":"Approval requires a smaller budget.","conditions":[{"field":"planned_delivery.total_budget","reason":"Review budget."}]}`)
+	raw = []byte(`{"status":"completed","check_id":"check-1","verdict":"conditions","plan_id":"plan-1","expires_at":"2026-06-01T00:00:00Z","explanation":"Approval requires a smaller budget.","conditions":[{"field":"planned_delivery.total_budget","reason":"Review budget."}]}`)
 	assertSchemaValid(t, "governance/check-governance-response.json", raw)
 	if err := json.Unmarshal(raw, &decoded); err != nil {
 		t.Fatalf("unmarshal advisory condition: %v", err)
@@ -917,6 +921,7 @@ func TestPlanAuditLogsRoundTrip(t *testing.T) {
 
 func TestGovernanceFindingsRoundTrip(t *testing.T) {
 	checkResp := CheckGovernanceResponse{
+		Status:      TaskStatusCompleted,
 		CheckID:     "check-1",
 		Verdict:     "denied",
 		PlanID:      "plan-1",
@@ -957,6 +962,7 @@ func TestGovernanceFindingsRoundTrip(t *testing.T) {
 	}
 
 	outcomeResp := ReportPlanOutcomeResponse{
+		Status:       TaskStatusCompleted,
 		OutcomeID:    "outcome-1",
 		OutcomeState: "findings",
 		Findings: []ReportPlanOutcomeFinding{{
@@ -1252,6 +1258,7 @@ func TestReportPlanOutcomePlanSummaryPreservesExplicitZero(t *testing.T) {
 	}
 
 	resp := ReportPlanOutcomeResponse{
+		Status:       TaskStatusCompleted,
 		OutcomeID:    "outcome-1",
 		OutcomeState: "accepted",
 		PlanSummary: &ReportPlanOutcomePlanSummary{
