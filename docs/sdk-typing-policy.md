@@ -58,10 +58,11 @@ observe it.
 
 Decision:
 
-- Exception, for any scalar type: a request field whose schema also allows
+- Exception, for any scalar type: a new request field whose schema also allows
   `null` is `adcp.Optional[T]` in `adcp/v3`, not a pointer, because a pointer
-  holds only two states (see Three-State Request Fields below). The rules
-  below apply to the other optional fields.
+  holds only two states (see Three-State Request Fields below). A field that
+  already ships keeps its type and sends `null` through `NullFields` (see
+  Existing Fields below). The rules below apply to the other optional fields.
 - Optional booleans are pointers. `false` is often an explicit operation
   (`paused: false`, `canceled: false` must not be emitted accidentally).
 - Optional request numbers are pointers when explicit zero is meaningful, when
@@ -87,7 +88,9 @@ Migration rule:
   optional numeric pointer candidates when omission and explicit zero appear
   semantically distinct. Numeric exceptions require a documented
   `OPTIONAL_NUMERIC_SCALAR_OK` waiver in `adcp/schemas/lint.py`. Boolean
-  exceptions have no waiver; file an upstream schema clarification first.
+  exceptions have no waiver; file an upstream schema clarification first. A
+  hand-written optional scalar that its struct lists in `ForceSendFields` (see
+  Existing Fields below) satisfies the check without a pointer.
 
 ## Three-State Request Fields
 
@@ -101,8 +104,10 @@ drops the key.
 
 Decision:
 
-- Use `adcp.Optional[T]` (module `adcp/v3`), a value type whose zero value is
-  omitted. It decodes `null` to the null state, `adcp.Null[T]()` encodes
+- Use `adcp.Optional[T]` (module `adcp/v3`) for a field that is new, a value
+  type whose zero value is omitted. A field that already ships does not change
+  its type: changing it breaks every caller that sets it (see Existing Fields
+  below). It decodes `null` to the null state, `adcp.Null[T]()` encodes
   `null`, and `adcp.Some(v)` encodes a value. `IsNull`, `Get` and `IsZero` read
   the state.
 - Tag every `Optional` struct field `json:"name,omitzero"`. Never `omitempty`:
@@ -127,9 +132,73 @@ Decision:
   omitted, `null` and a value (including `0`, `false` and `[]`), and calls
   `requireOptionalOmitZero` (`adcp/v3/optional_test.go`) on the type.
 
-This is the request-side encoding. Which generated fields use it, the
-generator rule that picks them and the matching `lint.py` rules are a separate
-change; a field keeps its current type until then.
+## Existing Fields: NullFields And ForceSendFields
+
+A field that already ships cannot become `Optional[T]` or a pointer without
+breaking the callers that set it. Such a field keeps its type and its struct
+carries one or two lists, named as in the Google API client for Go
+(`google.golang.org/api`, `internal/gensupport/json.go`) so that Go developers
+recognise them:
+
+```go
+// NullFields sends the listed fields as JSON null.
+NullFields []string `json:"-" adcp:"DailyBudgetCap,BudgetCapTimezone"`
+// ForceSendFields sends the listed fields even when they hold a zero value.
+ForceSendFields []string `json:"-" adcp:"Sandbox"`
+```
+
+Decision:
+
+- An entry is the Go name of a field. The `adcp` tag on the list names the
+  fields it accepts and is the single source of truth for the encoder, the
+  generator and `lint.py`: `NullFields` accepts the fields whose schema allows
+  `null`; `ForceSendFields` accepts optional `omitempty` bool, number and string
+  fields whose zero value is a value of its own.
+- The lists are additive. Field types do not change, and a value whose lists
+  are empty encodes to the same bytes as before. What differs: an encoding
+  error comes back wrapped in a `*json.MarshalerError`, and embedding behaves
+  differently (below). `adcp/v3/sendfields.go` documents the encoder and the
+  cases that differ from Google's client.
+- The lists are for sending, as in Google's client: they are encode-only.
+  Decoding does not fill them and no type that carries one has an
+  `UnmarshalJSON` for them, so every type decodes as it did before, a caller's
+  `DisallowUnknownFields` and `UseNumber` still apply, and a decoded value
+  equals the literal that built it. An explicit `null` is still read as not
+  sent; a receiver that must tell the two apart reads the raw JSON.
+  `TestSendFieldsDecode*` pins this for every type that carries a list.
+- Generated structs: the generator adds `NullFields` and `MarshalJSON` to every
+  struct that only requests reach (not a struct a response or webhook also
+  reaches), listing each non-required property whose schema accepts `null` and
+  that is not `Optional[T]`. Never edit them in `types_gen.go`.
+- Hand-written structs add the list by hand and call the shared helpers
+  (`marshalSendFields`, `applySendFields`) from `MarshalJSON` on the value. A
+  struct that is comparable today gets no list: a `[]string` field would make it
+  non-comparable, which `apidiff` reports as an incompatible change. Its fields
+  stay open in `KNOWN_SCHEMA_GAPS` in `lint.py` until the type is replaced.
+- Encoding an entry that is not a field of the struct, is not accepted by the
+  list, or is in `NullFields` while the field has a value, is an error that
+  wraps `adcp.ErrInvalidSendField`; `json.Marshal` returns it wrapped in a
+  `*json.MarshalerError`. Google's client ignores an unknown name; here a typo
+  would silently lose a clear. A name in both lists is sent as null. A field
+  that holds `ClearField()` (or any nil pointer, map or slice in an `any`) and
+  is also in `NullFields` is sent as null.
+- Never embed a struct that has a list: embedding promotes its `MarshalJSON`,
+  so the outer struct encodes only the embedded fields and drops its own. Use a
+  named field. Embedding a nil pointer to one of these types panics in
+  `json.Marshal`, where the nil pointer used to be omitted, and a Go value that
+  contains itself through one of them overflows the stack instead of returning
+  `encoding/json`'s cycle error. `TestSendFieldsTypesAreNeverEmbedded` pins in
+  the module that nothing embeds them.
+- A change that adds a list to a type adds a test for each field it names:
+  omitted, `null` (where the schema allows it), zero or `false`, and a value,
+  each validated against the schema and encoded, and a test that decoding the
+  type still fills no list and keeps the caller's decoder options.
+  `lint.py --strict` fails when a non-required property of a request struct
+  that the SDK generates or hand-writes accepts `null` and is neither
+  `Optional[T]` nor in its struct's `NullFields`; a field that stays out for a
+  reason is in `REVIEWED_NULLABLE_FIELDS` with that reason. The check sees only
+  properties that have a Go struct: the dimensions of `targeting_overlay` stay
+  behind `any` fields, and `adcp.ClearField()` remains their way to send `null`.
 
 ## Enum Policy
 

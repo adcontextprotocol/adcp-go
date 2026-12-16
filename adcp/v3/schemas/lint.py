@@ -32,6 +32,9 @@ import generate as gen  # noqa: E402
 
 ADCP_DIR = SCRIPT_DIR.parent
 SCHEMA_RESOLUTION_ERRORS = gen.SCHEMA_RESOLUTION_ERRORS
+# The generator's output, read by the checks that look at generated structs as
+# they are in the tree rather than as the generator would write them.
+GENERATED_GO_FILE = ADCP_DIR / 'types_gen.go'
 GO_SOURCE_FILES = [
     ADCP_DIR / 'types.go',
     ADCP_DIR / 'inputs.go',
@@ -169,12 +172,18 @@ KNOWN_SCHEMA_GAPS = {
         # entries carry it inside `account`.
         'extra_in_go': _owned(GENERATED_TYPES, 'account_id'),
         # lint asks for *bool on every optional boolean so an explicit false
-        # survives omitempty; the schema gives sandbox no default.
+        # survives omitempty; the schema gives sandbox no default. A
+        # ForceSendFields list would close it, but the list is a []string field,
+        # which makes the struct non-comparable, and apidiff reports that as an
+        # incompatible change; so it stays until the generated type replaces
+        # this struct (#613).
         'optional_bool_pointer': _owned(OPTIONAL_POINTERS, 'sandbox'),
     },
     'AccountReference': {
         # lint asks for *bool on every optional boolean so an explicit false
-        # survives omitempty; changing the field type is breaking.
+        # survives omitempty. Changing the field type is breaking, and a
+        # ForceSendFields list would make this comparable struct non-comparable,
+        # which apidiff reports as incompatible; open until a major version.
         'optional_bool_pointer': _owned(OPTIONAL_POINTERS, 'sandbox'),
     },
     'AccountResult': {
@@ -190,7 +199,9 @@ KNOWN_SCHEMA_GAPS = {
     },
     'CancellationFee': {
         # lint asks for a pointer on an optional number so an explicit zero
-        # survives omitempty; changing the field type is breaking.
+        # survives omitempty. Changing the field type is breaking, and a
+        # ForceSendFields list would make this comparable struct non-comparable,
+        # which apidiff reports as incompatible; open until a major version.
         'optional_numeric_pointer': _owned(OPTIONAL_POINTERS, 'amount', 'rate'),
     },
     'CatalogInput': {
@@ -209,7 +220,10 @@ KNOWN_SCHEMA_GAPS = {
             'warnings',
         ),
         # lint asks for a pointer on an optional number so an explicit zero
-        # survives omitempty; changing the field type is breaking.
+        # survives omitempty. Changing the field type is breaking, and a
+        # ForceSendFields list would make this comparable struct non-comparable,
+        # which apidiff reports as incompatible; open until the generated type
+        # replaces the struct (#613).
         'optional_numeric_pointer': _owned(
             OPTIONAL_POINTERS,
             'item_count', 'items_approved',
@@ -302,11 +316,6 @@ KNOWN_SCHEMA_GAPS = {
             'indicators_as_of', 'indicators_evaluated_scope',
         ),
     },
-    'Plan': {
-        # lint asks for *bool on every optional boolean so an explicit false
-        # survives omitempty; changing the field type is breaking.
-        'optional_bool_pointer': _owned(OPTIONAL_POINTERS, 'human_review_required'),
-    },
     'ProductsData': {
         # Compared without the envelope's optional properties
         # (ENVELOPE_PAYLOAD_TYPES).
@@ -317,9 +326,6 @@ KNOWN_SCHEMA_GAPS = {
             'property_list_applied', 'proposals', 'reason', 'suggestions',
             'targeting_resolution',
         ),
-        # lint asks for *bool on every optional boolean so an explicit false
-        # survives omitempty; changing the field type is breaking.
-        'optional_bool_pointer': _owned(OPTIONAL_POINTERS, 'sandbox'),
     },
     'PublisherPropertySelector': {
         'missing_in_go': _owned('#120', 'publisher_domains'),
@@ -407,9 +413,19 @@ def parse_go_structs():
     for every top-level hand-written struct in adcp/. Embedded fields (no tag)
     are skipped — they'd need tag-chasing into the embedded type, and nothing
     in adcp/ currently uses embedding. If that changes, add embedded-field
-    handling here."""
+    handling here. The ForceSendFields and NullFields lists carry `json:"-"` and
+    are skipped; parse_send_lists reads them."""
+    return _parse_structs(GO_SOURCE_FILES)
+
+
+def parse_generated_structs():
+    """parse_go_structs for the generator's output, types_gen.go."""
+    return _parse_structs([GENERATED_GO_FILE])
+
+
+def _parse_structs(paths):
     structs = {}
-    for path in GO_SOURCE_FILES:
+    for path in paths:
         if not path.exists():
             continue
         src = path.read_text()
@@ -440,6 +456,101 @@ def parse_custom_json_methods():
         for m in CUSTOM_JSON_METHOD_RE.finditer(src):
             methods.setdefault(m.group(1), set()).add(m.group(2))
     return methods
+
+
+# The ForceSendFields / NullFields lists (adcp/v3/sendfields.go). The `adcp` tag
+# names the Go fields a list accepts, and the type must carry MarshalJSON on the
+# value, or the list does nothing. The lists are for sending, so nothing here
+# asks for an UnmarshalJSON.
+SEND_LIST_NAMES = ('ForceSendFields', 'NullFields')
+SEND_LIST_RE = re.compile(
+    r'^\s*(ForceSendFields|NullFields)\s+\[\]string\s+`json:"-"\s+adcp:"([^"]*)"`',
+    re.MULTILINE,
+)
+SEND_METHOD_RE = re.compile(
+    r'^func\s*\(\s*(?:\w+\s+)?(\*?)\s*(\w+)\s*\)\s*(MarshalJSON)\s*\(',
+    re.MULTILINE,
+)
+
+
+def send_go_files():
+    return [*GO_SOURCE_FILES, GENERATED_GO_FILE]
+
+
+def parse_send_lists(paths=None):
+    """Return {type_name: {'ForceSendFields': {go field names}, 'NullFields':
+    {...}}} for every struct in the Go files that declares one of the lists.
+    A list declared without an `adcp` tag, or on a type with a different shape,
+    is not found here, so the checks treat the type as having no list."""
+    lists = {}
+    for path in (send_go_files() if paths is None else paths):
+        if not path.exists():
+            continue
+        for m in STRUCT_RE.finditer(path.read_text()):
+            for lm in SEND_LIST_RE.finditer(m.group(2)):
+                names = {n for n in lm.group(2).split(',') if n}
+                lists.setdefault(m.group(1), {})[lm.group(1)] = names
+    return lists
+
+
+def parse_send_methods(paths=None):
+    """Return {type_name: {'MarshalJSON': '' or '*'}}: the receiver kind of the
+    MarshalJSON a type declares."""
+    methods = {}
+    for path in (send_go_files() if paths is None else paths):
+        if not path.exists():
+            continue
+        for m in SEND_METHOD_RE.finditer(path.read_text()):
+            methods.setdefault(m.group(2), {})[m.group(3)] = m.group(1)
+    return methods
+
+
+def send_lists_work(type_name, send_methods):
+    """True when `type_name` encodes through its lists: MarshalJSON on the value,
+    so a value, an element of a slice or a map entry is encoded through it."""
+    return send_methods.get(type_name, {}).get('MarshalJSON') == ''
+
+
+def send_list_reports(send_lists, send_methods, struct_fields):
+    """Problems with the lists themselves: a type with a list that lacks the
+    methods that make it work, or an `adcp` tag that names a field the struct
+    does not have. `struct_fields` is {type: {go field names}}, every field
+    including the lists."""
+    reports = []
+    for type_name, lists in sorted(send_lists.items()):
+        if not send_lists_work(type_name, send_methods):
+            reports.append({
+                'type': type_name,
+                'lists': sorted(lists),
+                'error': (
+                    'a ForceSendFields or NullFields list needs MarshalJSON on the '
+                    'value, written as in sendfields.go'
+                ),
+            })
+        known = struct_fields.get(type_name, set())
+        for list_name, names in sorted(lists.items()):
+            for name in sorted(names - known):
+                reports.append({
+                    'type': type_name,
+                    'lists': [list_name],
+                    'error': f'{list_name} names {name}, which is not a field of the struct',
+                })
+    return reports
+
+
+def parse_struct_field_names(paths=None):
+    """{type: {every Go field name}} for the scanned Go files, tagged or not."""
+    names = {}
+    name_re = re.compile(r'^\s*(\w+)\s+\S', re.MULTILINE)
+    for path in (send_go_files() if paths is None else paths):
+        if not path.exists():
+            continue
+        for m in STRUCT_RE.finditer(path.read_text()):
+            names[m.group(1)] = {
+                n.group(1) for n in name_re.finditer(m.group(2))
+                if not n.group(0).lstrip().startswith('//')
+            }
+    return names
 
 
 def validate_custom_wire_fields(go_structs, custom_json_methods):
@@ -1183,8 +1294,23 @@ def bool_false_is_omission(json_name, prop, schema):
     return False
 
 
-def optional_bool_pointer_reports(go_structs):
-    """Find optional boolean fields that need pointers to preserve false."""
+def force_sendable(type_name, go_name, omitempty, send_lists, send_methods):
+    """True when a hand-written `omitempty` scalar field can send its zero value
+    without a pointer: the struct lists it in ForceSendFields and has the
+    methods that make the list work (adcp-go#614). A field without omitempty
+    sends its zero value always, which is a different problem."""
+    return (
+        omitempty
+        and go_name in send_lists.get(type_name, {}).get('ForceSendFields', ())
+        and send_lists_work(type_name, send_methods)
+    )
+
+
+def optional_bool_pointer_reports(go_structs, send_lists=None, send_methods=None):
+    """Find optional boolean fields that need pointers to preserve false. A
+    hand-written field that its struct lists in ForceSendFields does not."""
+    send_lists = parse_send_lists() if send_lists is None else send_lists
+    send_methods = parse_send_methods() if send_methods is None else send_methods
     reports = []
 
     for entry in gen.generated_schema_entries():
@@ -1222,7 +1348,7 @@ def optional_bool_pointer_reports(go_structs):
             continue
         props = gen.schema_properties(schema)
         required_set = gen.schema_required_names(schema)
-        fields_by_json = {tag: go_type for _, go_type, tag, _ in go_fields}
+        fields_by_json = {tag: (go_name, go_type, omit) for go_name, go_type, tag, omit in go_fields}
         for json_name, prop in props.items():
             if not isinstance(prop, dict):
                 continue
@@ -1230,8 +1356,10 @@ def optional_bool_pointer_reports(go_structs):
                 continue
             if bool_false_is_omission(json_name, prop, schema):
                 continue
-            go_type = fields_by_json.get(json_name)
-            if go_type == 'bool':
+            go_name, go_type, omit = fields_by_json.get(json_name, (None, None, False))
+            if go_type == 'bool' and not force_sendable(
+                type_name, go_name, omit, send_lists, send_methods,
+            ):
                 reports.append({
                     'owner': 'hand-written',
                     'type': type_name,
@@ -1244,8 +1372,11 @@ def optional_bool_pointer_reports(go_structs):
     return reports
 
 
-def optional_numeric_pointer_reports(go_structs):
-    """Find optional numeric fields that need pointers to preserve omission."""
+def optional_numeric_pointer_reports(go_structs, send_lists=None, send_methods=None):
+    """Find optional numeric fields that need pointers to preserve omission. A
+    hand-written field that its struct lists in ForceSendFields does not."""
+    send_lists = parse_send_lists() if send_lists is None else send_lists
+    send_methods = parse_send_methods() if send_methods is None else send_methods
     reports = []
 
     for entry in gen.generated_schema_entries():
@@ -1283,16 +1414,18 @@ def optional_numeric_pointer_reports(go_structs):
             continue
         props = gen.schema_properties(schema)
         required_set = gen.schema_required_names(schema)
-        fields_by_json = {tag: go_type for _, go_type, tag, _ in go_fields}
+        fields_by_json = {tag: (go_name, go_type, omit) for go_name, go_type, tag, omit in go_fields}
         for json_name, prop in props.items():
             if not isinstance(prop, dict):
                 continue
             if not optional_numeric_pointer_candidate(json_name, prop, required_set):
                 continue
-            go_type = fields_by_json.get(json_name)
+            go_name, go_type, omit = fields_by_json.get(json_name, (None, None, False))
             if go_type in ('int', 'float64') and (
                 type_name, json_name,
-            ) not in OPTIONAL_NUMERIC_SCALAR_OK:
+            ) not in OPTIONAL_NUMERIC_SCALAR_OK and not force_sendable(
+                type_name, go_name, omit, send_lists, send_methods,
+            ):
                 reports.append({
                     'owner': 'hand-written',
                     'type': type_name,
@@ -1303,6 +1436,166 @@ def optional_numeric_pointer_reports(go_structs):
                 })
 
     return reports
+
+
+# Request properties that can be omitted, null or a value. This covers the
+# properties of structs the SDK generates or hand-writes; a property that sits
+# behind an `any` field (the targeting_overlay dimensions) has no struct for lint
+# to read. A non-required property of a request-reached struct whose schema has
+# a null branch means three things on the wire: omitted, null, and a value. Go
+# can send all three only if
+# the field is `Optional[T]` (adcp/v3/optional.go, for new fields) or its struct
+# lists it in NullFields (adcp/v3/sendfields.go: the generator emits the list for
+# every struct that only requests reach, and hand-written structs declare it).
+# A pointer or `any` field alone cannot send null, and decoding reads null as omission.
+# The fields below are the ones lint finds neither way; each is a reviewed
+# decision with its reason. An entry that matches no finding fails lint, so the
+# list only shrinks.
+#
+# Each entry is (reason, owner), held to the rules of the other gap tables:
+#   an issue reference  the narrower issue that closes the entry, as `#123` or
+#                       `owner/repo#123`; an umbrella issue (UMBRELLA_ISSUES) is
+#                       rejected, and the entry goes when the issue closes.
+#   INTENDED            the field is not sent by a client, or stays as it is by
+#                       design; the reason says why.
+INTENDED = 'intended'
+_SHARED_WITH_RESPONSES = (
+    'requests reach it only through comply_test_controller, as a response-shaped '
+    'record; responses and webhooks decode into the same struct, where a pointer is '
+    'the right shape, so the generator leaves it without NullFields'
+)
+REVIEWED_NULLABLE_FIELDS = {
+    **{
+        ('WebhookActivityRecord', name): (_SHARED_WITH_RESPONSES, INTENDED)
+        for name in ('completed_at', 'error_message', 'http_status_code', 'response_time_ms')
+    },
+    ('ForecastPointDimension', 'signal_value'): (
+        'a forecast dimension that responses and the comply_test_controller and '
+        'check_governance requests share; its value is signal-type-specific and stays '
+        'any, so the generator leaves it without NullFields',
+        INTENDED,
+    ),
+    ('CreativeInput', 'localization'): (
+        'hand-written any with a ClearField sentinel; it is replaced by the generated '
+        'type, which takes NullFields',
+        GENERATED_TYPES,
+    ),
+    ('Plan', 'approved_sellers'): (
+        'hand-written []string without omitempty: nil encodes as null and [] as an empty '
+        'list, so omission cannot be sent; changing the tag or the type is breaking. No '
+        'open issue tracks this field (#613, #614 and #615 do not mention it)',
+        INTENDED,
+    ),
+}
+
+
+def validate_reviewed_nullable_config():
+    """Hold REVIEWED_NULLABLE_FIELDS to the owner rules of the gap tables."""
+    reports = []
+    for (type_name, json_name), (reason, owner) in sorted(REVIEWED_NULLABLE_FIELDS.items()):
+        problem = None
+        if not reason:
+            problem = 'a reviewed field needs its reason'
+        elif owner != INTENDED:
+            problem = _owner_problem(owner)
+        if problem:
+            reports.append({'type': type_name, 'json': json_name, 'error': problem})
+    return reports
+
+
+def is_optional_go_type(go_type):
+    return go_type.startswith('Optional[') and go_type.endswith(']')
+
+
+def _nullable_request_struct_sources(go_structs, generated_structs):
+    """Yield (owner, type_name, schema_spec, schema, {json name: (go name, go
+    type)}) for every generated or paired hand-written struct a request reaches.
+    Generated structs are read as they are in types_gen.go."""
+    requested, _ = gen.request_reach()
+    for entry in gen.generated_schema_entries():
+        if entry['kind'] != 'struct' or entry['name'] not in requested:
+            continue
+        fields = generated_structs.get(entry['name'])
+        if fields is None:
+            continue
+        yield (
+            'generated', entry['name'], entry['schema'], entry['schema_obj'],
+            {tag: (go_name, go_type) for go_name, go_type, tag, _ in fields},
+        )
+    for type_name, go_fields in sorted(go_structs.items()):
+        if type_name not in requested:
+            continue
+        schema_spec = resolve_schema_spec(type_name)
+        if schema_spec is None:
+            continue
+        try:
+            schema = load_schema_spec(schema_spec)
+        except SCHEMA_RESOLUTION_ERRORS:
+            continue
+        yield (
+            'hand-written', type_name, schema_spec, schema,
+            {tag: (go_name, go_type) for go_name, go_type, tag, _ in go_fields},
+        )
+
+
+def nullable_request_reports(go_structs, generated_structs=None, send_lists=None, send_methods=None):
+    """Returns (reports, matched): a report for each non-required property of a
+    struct that a request reaches, whose schema has a null branch, that is
+    neither Optional[...] nor in the struct's NullFields list (with the methods
+    that make the list work), unless the field is in REVIEWED_NULLABLE_FIELDS.
+    `matched` is the set of reviewed fields that were such a finding."""
+    generated_structs = parse_generated_structs() if generated_structs is None else generated_structs
+    send_lists = parse_send_lists() if send_lists is None else send_lists
+    send_methods = parse_send_methods() if send_methods is None else send_methods
+    reports = []
+    matched = set()
+    for owner, type_name, schema_spec, schema, go_fields in _nullable_request_struct_sources(
+        go_structs, generated_structs,
+    ):
+        required = gen.schema_required_names(schema)
+        null_list = send_lists.get(type_name, {}).get('NullFields', set())
+        lists_work = send_lists_work(type_name, send_methods)
+        for json_name, prop in gen.schema_properties(schema).items():
+            if (
+                not isinstance(prop, dict)
+                or json_name in required
+                or json_name not in go_fields
+                or not gen.schema_has_null_branch(prop)
+            ):
+                continue
+            go_name, go_type = go_fields[json_name]
+            if is_optional_go_type(go_type) or (go_name in null_list and lists_work):
+                continue
+            key = (type_name, json_name)
+            if key in REVIEWED_NULLABLE_FIELDS:
+                matched.add(key)
+                continue
+            reports.append({
+                'owner': owner,
+                'type': type_name,
+                'schema': schema_spec,
+                'json': json_name,
+                'go_name': go_name,
+                'go_type': go_type,
+            })
+    return reports, matched
+
+
+def stale_reviewed_nullable_fields(matched):
+    """REVIEWED_NULLABLE_FIELDS entries that match no finding any more."""
+    return [
+        {
+            'type': type_name,
+            'json': json_name,
+            'error': (
+                'stale reviewed field: it is Optional or in NullFields now, or was '
+                'renamed, made required, or left the schema or the request reach; '
+                'delete the entry'
+            ),
+        }
+        for (type_name, json_name) in sorted(REVIEWED_NULLABLE_FIELDS)
+        if (type_name, json_name) not in matched
+    ]
 
 
 def resolve_schema_spec(type_name):
@@ -1710,6 +2003,14 @@ def main():
         optional_numeric_pointer_reports(go_structs),
         'optional_numeric_pointer', known_gaps, matched_gaps,
     )
+    nullable_reports, nullable_matched = nullable_request_reports(go_structs)
+    nullable_reports = (
+        nullable_reports + stale_reviewed_nullable_fields(nullable_matched)
+        + validate_reviewed_nullable_config()
+    )
+    send_list_errors = send_list_reports(
+        parse_send_lists(), parse_send_methods(), parse_struct_field_names(),
+    )
     hand_written_inline_schema_divergence = validate_hand_written_inline_schema_divergence()
     hand_written_inline_reports = [
         r for r in (
@@ -1764,6 +2065,8 @@ def main():
             'custom_wire_field_errors': custom_wire_field_errors,
             'optional_bool_pointer': optional_bool_reports,
             'optional_numeric_pointer': optional_numeric_reports,
+            'nullable_request_fields': nullable_reports,
+            'send_list_errors': send_list_errors,
             'known_schema_gaps': known_gaps,
             'known_schema_gap_errors': known_gap_errors,
             'exempt_errors': exempt_errors,
@@ -1913,7 +2216,10 @@ def main():
                 print(f'  {r["type"]}.{r["json"]}  ({r["schema"]})')
                 print(f'    owner:   {r["owner"]}')
                 print(f'    Go type: {r["go_type"]}')
-                print('    fix:     use *bool so explicit false survives omitempty')
+                print(
+                    '    fix:     use *bool so explicit false survives omitempty, or list '
+                    'the field in the struct\'s ForceSendFields (adcp/v3/sendfields.go)'
+                )
             print()
         if optional_numeric_reports:
             print(
@@ -1925,7 +2231,38 @@ def main():
                 print(f'  {r["type"]}.{r["json"]}  ({r["schema"]})')
                 print(f'    owner:   {r["owner"]}')
                 print(f'    Go type: {r["go_type"]}')
-                print('    fix:     use *int/*float64 or add an OPTIONAL_NUMERIC_SCALAR_OK waiver')
+                print(
+                    '    fix:     use *int/*float64, list the field in the struct\'s '
+                    'ForceSendFields (adcp/v3/sendfields.go), or add an '
+                    'OPTIONAL_NUMERIC_SCALAR_OK waiver'
+                )
+            print()
+        if nullable_reports:
+            print(
+                'Nullable request field issues in '
+                f'{len(nullable_reports)} field(s):'
+            )
+            for r in nullable_reports:
+                print()
+                print(f'  {r["type"]}.{r["json"]}  ({r.get("schema", "reviewed field")})')
+                if r.get('error'):
+                    print(f'    error:   {r["error"]}')
+                    continue
+                print(f'    owner:   {r["owner"]}')
+                print(f'    Go type: {r["go_type"]}')
+                print(
+                    '    fix:     the schema allows null, which differs from omission; '
+                    'list the field in the struct\'s NullFields (the generator emits the '
+                    'list for a struct that only requests reach), use Optional[T] for a '
+                    'new field, or add it to REVIEWED_NULLABLE_FIELDS with the reason'
+                )
+            print()
+        if send_list_errors:
+            print(f'ForceSendFields / NullFields list issues in {len(send_list_errors)} type(s):')
+            for r in send_list_errors:
+                print()
+                print(f'  {r["type"]}  ({", ".join(r["lists"])})')
+                print(f'    error: {r["error"]}')
             print()
         if exempt_errors:
             print(f'EXEMPT errors ({len(exempt_errors)}):')
@@ -1997,6 +2334,8 @@ def main():
         or bool(optional_bool_reports)
         or bool(reports)
         or bool(optional_numeric_reports)
+        or bool(nullable_reports)
+        or bool(send_list_errors)
         or bool(known_gap_errors)
         or bool(exempt_errors)
         or (args.strict and bool(no_schema))
