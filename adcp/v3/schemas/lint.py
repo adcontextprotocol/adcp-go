@@ -1192,6 +1192,57 @@ def validate_allof_ref_extensions():
     return reports
 
 
+ROUND_TRIP_CASES = SCRIPT_DIR.parent / 'testdata' / 'roundtrip' / 'cases.json'
+
+
+def validate_round_trip_cases(cases_path=None):
+    """Report where testdata/roundtrip/cases.json no longer covers the bundle.
+
+    round_trip_test.go decodes and encodes every payload in it; a generated
+    struct or property with no payload (and no recorded reason) is never
+    compared. roundtrip_fixtures.py rewrites the file."""
+    path = Path(cases_path) if cases_path else ROUND_TRIP_CASES
+    if not path.exists():
+        return [f'{path} is missing; run roundtrip_fixtures.py']
+    data = json.loads(path.read_text())
+    errors = []
+    version = (SCRIPT_DIR / 'VERSION').read_text().strip()
+    if data.get('bundle') != version:
+        errors.append(f'cases are for bundle {data.get("bundle")}, the pin is {version}')
+    types = data.get('types', {})
+    seen = set()
+    for entry in gen.generated_schema_entries():
+        if entry.get('kind') != 'struct':
+            continue
+        name = entry['name']
+        seen.add(name)
+        found = types.get(name)
+        if found is None:
+            errors.append(f'{name} has no cases')
+            continue
+        if found.get('schema') != entry['schema']:
+            errors.append(f'{name}: cases are for {found.get("schema")}, the type comes from {entry["schema"]}')
+        props = list(gen.schema_properties(entry['schema_obj']))
+        props += [p for p in gen.ENVELOPE_FIELDS.get(name, ()) if p not in props]
+        covered = {p for case in found.get('cases', []) for p in case.get('payload', {})}
+        unreachable = found.get('unreachable', {})
+        for prop in props:
+            if prop not in covered and prop not in unreachable:
+                errors.append(f'{name}.{prop} is in no payload and has no recorded reason')
+        for prop, reason in unreachable.items():
+            if prop in covered:
+                errors.append(f'{name}.{prop} is covered and also listed as unreachable')
+            elif prop not in props:
+                errors.append(f'{name}.{prop} is listed as unreachable but is not a property')
+            elif not reason:
+                errors.append(f'{name}.{prop} is unreachable without a reason')
+        for prop in covered - set(props):
+            errors.append(f'{name}.{prop} is covered but is not a property of the type')
+    for name in sorted(set(types) - seen):
+        errors.append(f'{name} has cases but is no longer a generated struct')
+    return errors
+
+
 def validate_union_schema_specs():
     """Smoke-test generated union schema pointers and shared-helper equivalence."""
     reports = []
@@ -2079,6 +2130,7 @@ def main():
     required_undeclared_errors = validate_required_properties_declared()
     object_ref_alias_errors = validate_object_refs_not_scalar_aliases()
     allof_extension_errors = validate_allof_ref_extensions()
+    round_trip_errors = validate_round_trip_cases()
     custom_wire_field_errors = validate_custom_wire_fields(
         go_structs,
         custom_json_methods,
@@ -2153,6 +2205,7 @@ def main():
             'required_undeclared_errors': required_undeclared_errors,
             'object_ref_alias_errors': object_ref_alias_errors,
             'allof_extension_errors': allof_extension_errors,
+            'round_trip_errors': round_trip_errors,
             'custom_wire_field_errors': custom_wire_field_errors,
             'optional_bool_pointer': optional_bool_reports,
             'optional_numeric_pointer': optional_numeric_reports,
@@ -2189,6 +2242,16 @@ def main():
                     '    fix:     add an INLINE_SCHEMA_TYPES entry for the extended object '
                     'and an INLINE_TYPE_HINTS entry for the field'
                 )
+            print()
+        if round_trip_errors:
+            print(
+                'testdata/roundtrip/cases.json does not cover the bundle '
+                f'({len(round_trip_errors)} problem(s); run roundtrip_fixtures.py):'
+            )
+            for r in round_trip_errors[:40]:
+                print(f'  {r}')
+            if len(round_trip_errors) > 40:
+                print(f'  ... and {len(round_trip_errors) - 40} more')
             print()
         if object_ref_alias_errors:
             print(
@@ -2437,6 +2500,7 @@ def main():
         or bool(required_undeclared_errors)
         or bool(object_ref_alias_errors)
         or bool(allof_extension_errors)
+        or bool(round_trip_errors)
         or bool(custom_wire_field_errors)
         or bool(optional_bool_reports)
         or bool(reports)
