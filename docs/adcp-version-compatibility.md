@@ -6,7 +6,11 @@ servers, and the frozen v2 module `adcp/` and `adcp/v3` negotiate differently.
 
 ## Contract (`adcp/v3`)
 
-`adcp/v3` is generated from the AdCP 3.2.2 bundle and serves 3.2 by default.
+`adcp/v3` is generated from the AdCP 3.3.5 bundle, so it has the 3.3 types and
+fields, but it still negotiates 3.2: it serves 3.2 by default and does not
+advertise 3.3. `SupportedADCPVersions()` and `DefaultADCPVersion()` stop at
+`3.2` until the negotiation work for 3.3 lands. A caller can set a 3.3 field on
+a request, and the SDK sends it whatever version the session negotiated.
 
 - `SupportedADCPVersions()` advertises
   `["3.0", "3.1", "3.2-rc.1", "3.2-rc.3", "3.2"]`.
