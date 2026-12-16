@@ -319,11 +319,7 @@ func VerifyRequestSignature(r *http.Request, opts VerifyOptions) (*VerifiedSigne
 	// Build the canonical signature base from the request.
 	canonicalURI, err := canonicalTargetURI(reconstructRequestURL(r, scheme))
 	if err != nil {
-		code := CodeHeaderMalformed
-		if profile.BinaryEncoding == BinaryEncodingRFC8941 {
-			code = CodeTargetURIMalformed
-		}
-		return nil, wrapError(code, "canonicalize url", err)
+		return nil, canonicalizationError(profile, "canonicalize url", err, true)
 	}
 	authority := canonicalAuthority(authorityOf(r), scheme)
 
