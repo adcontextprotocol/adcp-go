@@ -642,6 +642,9 @@ class OptionalNumericPointerLintTest(unittest.TestCase):
 
         self.assertNotIn(("CreativeAsset", "weight"), report_keys)
         self.assertNotIn(("KeywordTarget", "bid_price"), report_keys)
+        # What the lint still reports is a value number the previous release
+        # generated, kept as it was.
+        self.assertIn(("CancellationFee", "rate"), report_keys)
 
         original_hints = lint.gen.INLINE_TYPE_HINTS
         try:
@@ -654,11 +657,13 @@ class OptionalNumericPointerLintTest(unittest.TestCase):
             }
             lint.gen._reset_will_generate_cache()
 
+            # Without its hint a number new to the generator is a pointer all the
+            # same, so the lint has nothing to ask for.
             reports = lint.optional_numeric_pointer_reports(lint.parse_go_structs())
             report_keys = {(r["type"], r["json"]) for r in reports}
 
-            self.assertIn(("CreativeAsset", "weight"), report_keys)
-            self.assertIn(("KeywordTarget", "bid_price"), report_keys)
+            self.assertNotIn(("CreativeAsset", "weight"), report_keys)
+            self.assertNotIn(("KeywordTarget", "bid_price"), report_keys)
         finally:
             lint.gen.INLINE_TYPE_HINTS = original_hints
             lint.gen._reset_will_generate_cache()

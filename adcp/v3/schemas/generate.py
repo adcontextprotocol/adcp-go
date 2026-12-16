@@ -53,8 +53,8 @@ KNOWN_TYPES = {
     'SignalPricing', 'ActivationKey', 'CatalogResult',
     'EventSourceResult', 'LogEventResult',
     'CheckGovernanceCondition',
-    # validate_input warning items require `field` without declaring it, so a
-    # generated struct would drop it; hand-written in types.go.
+    # validate_input warning items share the violation shape, which carries
+    # retry_with as well; hand-written in types.go.
     'ValidateInputWarning',
     # oneOf schemas — hand-writing flattens the union into a single struct with
     # all variant fields.
@@ -335,6 +335,21 @@ CORE_SCHEMAS = [
     "core/material-deadline.json",
     "core/duration.json",
     "creative/audit-observation.json",
+    "core/hold-policy.json",
+    "core/audience-source.json",
+    "core/dooh-inventory-summary.json",
+    "core/canonical-installment.json",
+    "core/vendor-metric-provenance.json",
+    "core/installment-change-set.json",
+    "core/installment-change.json",
+    "core/business-calendar.json",
+    "core/account-request-record.json",
+    "core/response-collection.json",
+    "core/opportunity-context.json",
+    "core/canonical-installment-ref.json",
+    "core/collection-distribution.json",
+    "core/deadline-policy.json",
+    "core/assets/published-post-asset.json",
 ]
 
 # Schemas that are not standalone tool requests/responses, but are important
@@ -1181,6 +1196,75 @@ INLINE_SCHEMA_TYPES = OrderedDict([
         "UserMatchUID",
         "core/user-match.json#/properties/uids/items",
     ),
+    # AdCP 3.3 inline shapes.
+    (
+        "OpportunityLaterProposals",
+        "core/opportunity-context.json#/properties/later_proposals",
+    ),
+    (
+        "CanonicalProposalHold",
+        "core/canonical-proposal.json#/properties/holds/items",
+    ),
+    (
+        "RefinementUnsatisfiedInstallmentChange",
+        "media-buy/refine-proposals-response.json#/properties/results/items/properties/unsatisfied_installment_changes/items",
+    ),
+    (
+        "DoohVenueCount",
+        "core/dooh-inventory-summary.json#/definitions/DoohVenueCount",
+    ),
+    (
+        "CanonicalInstallmentDerivation",
+        "core/canonical-installment.json#/properties/derivative_of",
+    ),
+    (
+        "CanonicalCollectionRef",
+        "core/canonical-installment-ref.json#/properties/collection_ref",
+    ),
+    (
+        "BusinessCalendarWorkingPeriod",
+        "core/business-calendar.json#/properties/working_periods/items",
+    ),
+    (
+        "AccountRequestRequested",
+        "core/account-request-record.json#/properties/requested",
+    ),
+    (
+        "CollectionRelatedCollection",
+        "core/collection.json#/properties/related_collections/items",
+    ),
+    (
+        "DeliveryPrintMetrics",
+        "core/delivery-metrics.json#/properties/print_metrics",
+    ),
+    (
+        "DeliveryDOOHBasisMetric",
+        "core/delivery-metrics.json#/properties/dooh_metrics/properties/basis_metric",
+    ),
+    (
+        "ListProductsExecutionReadiness",
+        "media-buy/list-products-response.json#/properties/execution_readiness",
+    ),
+    (
+        "DestinationDeliveryMethod",
+        "core/destination.json#/oneOf/1/properties/delivery_method",
+    ),
+    (
+        "CollectionDistributionIdentifier",
+        "core/collection-distribution.json#/properties/identifiers/items",
+    ),
+    (
+        "DeadlinePolicyMaterialStage",
+        "core/deadline-policy.json#/properties/material_stages/items",
+    ),
+    (
+        "PublishedPostIdentityRef",
+        "core/assets/published-post-asset.json#/properties/identity_ref",
+    ),
+    (
+        "PublishedPostReferenceAuthorization",
+        "core/assets/published-post-asset.json#/properties/reference_authorization",
+    ),
 ])
 
 INLINE_SCHEMA_DESCRIPTIONS = {
@@ -1226,101 +1310,9 @@ FIELD_DESCRIPTION_FALLBACK_SPECS = {
 # `additionalProperties: false`; open registrations are explicit so a new inline
 # helper cannot silently default to data-dropping open-object semantics.
 CLOSED_INLINE_SCHEMA_TYPES = frozenset({
-    'DeclineProposalResult',
-    'ListProductsIncompleteItem',
-    'PurchaseBinding',
-    'RefinementConstraints',
-    'CPMConstraint',
-    'ImpressionsConstraint',
-    'FlightConstraint',
-    'AlternativesRequest',
-    'RefinementResult',
-    'ReportPlanOutcomeDelivery',
     'MetricQualifier',
-    'RequestedCommittedMetric',
-    'ReportingVendorMetric',
-    'RequiredVendorMetric',
-    'CreativeAcceptedVerifier',
-    'ProvenanceVerifyAgent',
-    'SignalTaxonomy',
-    'SignalTaxonomyValue',
-    'SignalTaxonomyValueMapping',
-    'SignalOnboarder',
-    'SignalModeling',
-    'SignalModelingSeedSource',
-    'SignalModelingDisclosure',
-    'SignalModelingDisclosureJurisdiction',
-    'SignalDataSubjectRights',
-    'SignalDataSubjectRightsChannel',
-    'FilterExclusionDiagnostic',
-    'GetSignalsIncompleteItem',
-    'AuditObservationDetails',
-    'AuditObservationClaimedValue',
-    'UpstreamRecordedCall',
-    'IdentifierMatchProof',
-    'KeywordTargetUpdate',
-    'KeywordTargetRef',
-    'AccountGovernanceAgent',
-    'ReportingBucket',
-    'GeoMetroTarget',
-    'GeoProximityTravelTime',
-    'GeoProximityRadius',
-    'GeoProximityGeometry',
-    'AgeRestriction',
-    'KeywordTarget',
-    'NegativeKeywordTarget',
-    'BusinessAddress',
-    'BusinessContact',
-    'BankAccount',
-    'LegacyWebhookAuthentication',
-    'PackageCancellation',
-    'SignalRange',
-    'MediaBuyBudget',
-    'GovernanceDeliveryMetrics',
-    'GovernanceDeliveryReportingPeriod',
-    'GovernanceAudienceDistribution',
-    'ReportPlanOutcomeDeliveryReportingPeriod',
-    'ReportPlanOutcomePlanSummary',
-    'PolicyExemplars',
-    'PolicyExemplar',
-    'GetProductsIncompleteItem',
-    'SyncPlansPlan',
-    'SyncPlansPlanCategory',
-    'SyncPlansResolvedPolicy',
-    'CheckGovernanceFinding',
-    'ReportPlanOutcomeFinding',
-    'PlanAuditLog',
-    'PlanAuditBudget',
-    'PlanAuditChannelAllocation',
-    'PlanAuditSummary',
-    'PlanAuditStatusCounts',
-    'PlanAuditEscalation',
-    'PlanAuditDriftMetrics',
-    'PlanAuditDriftThresholds',
-    'PlanAuditEntry',
-    'PlanAuditFinding',
-    'PlanAuditGovernedAction',
-    'CollectionRequestPagination',
-    'CollectionChangeSummary',
-    'PropertyChangeSummary',
-    'GetProductsRefineItem',
-    'GetProductsRefinementAppliedItem',
-    'SyncGovernanceAgentResult',
-    'ForcedDirective',
-    'InstallmentDerivative',
-    'ProductFilterMetro',
-    'ProductFilterTrustedMatch',
-    'ProductFilterGeoTargetingRequirement',
-    'ProductFilterTravelTime',
-    'ProductFilterRadius',
-    'ProductFilterGeometry',
-    'ProductFilterKeyword',
-    'ProductOfferFilterAvailabilityHorizon',
-    'ProductOfferFilterMetro',
-    'ProductOfferFilterTrustedMatch',
-    'ProductOfferFilterVendorMetric',
-    'PolicyRegulatoryFramework',
     'ForecastPointDimension',
+    'CanonicalCollectionRef',
 })
 
 OPEN_INLINE_SCHEMA_TYPES = frozenset({
@@ -1426,6 +1418,116 @@ OPEN_INLINE_SCHEMA_TYPES = frozenset({
     'EventContentItem',
     'UserMatchUID',
     'ReportUsageRecord',
+    # Open since AdCP 3.3 (additionalProperties: true), or new in it.
+    'AccountRequestRequested',
+    'BusinessCalendarWorkingPeriod',
+    'CanonicalInstallmentDerivation',
+    'CollectionDistributionIdentifier',
+    'CollectionRelatedCollection',
+    'DeadlinePolicyMaterialStage',
+    'DeliveryDOOHBasisMetric',
+    'DeliveryPrintMetrics',
+    'DestinationDeliveryMethod',
+    'DoohVenueCount',
+    'ListProductsExecutionReadiness',
+    'CanonicalProposalHold',
+    'OpportunityLaterProposals',
+    'PublishedPostIdentityRef',
+    'RefinementUnsatisfiedInstallmentChange',
+    'PublishedPostReferenceAuthorization',
+    'AccountGovernanceAgent',
+    'AgeRestriction',
+    'AlternativesRequest',
+    'AuditObservationClaimedValue',
+    'AuditObservationDetails',
+    'BankAccount',
+    'BusinessAddress',
+    'BusinessContact',
+    'CPMConstraint',
+    'CheckGovernanceFinding',
+    'CollectionChangeSummary',
+    'CollectionRequestPagination',
+    'CreativeAcceptedVerifier',
+    'DeclineProposalResult',
+    'FilterExclusionDiagnostic',
+    'FlightConstraint',
+    'ForcedDirective',
+    'GeoMetroTarget',
+    'GeoProximityGeometry',
+    'GeoProximityRadius',
+    'GeoProximityTravelTime',
+    'GetProductsIncompleteItem',
+    'GetProductsRefineItem',
+    'GetProductsRefinementAppliedItem',
+    'GetSignalsIncompleteItem',
+    'GovernanceAudienceDistribution',
+    'GovernanceDeliveryMetrics',
+    'GovernanceDeliveryReportingPeriod',
+    'IdentifierMatchProof',
+    'ImpressionsConstraint',
+    'InstallmentDerivative',
+    'KeywordTarget',
+    'KeywordTargetRef',
+    'KeywordTargetUpdate',
+    'LegacyWebhookAuthentication',
+    'ListProductsIncompleteItem',
+    'MediaBuyBudget',
+    'NegativeKeywordTarget',
+    'PackageCancellation',
+    'PlanAuditBudget',
+    'PlanAuditChannelAllocation',
+    'PlanAuditDriftMetrics',
+    'PlanAuditDriftThresholds',
+    'PlanAuditEntry',
+    'PlanAuditEscalation',
+    'PlanAuditFinding',
+    'PlanAuditGovernedAction',
+    'PlanAuditLog',
+    'PlanAuditStatusCounts',
+    'PlanAuditSummary',
+    'PolicyExemplar',
+    'PolicyExemplars',
+    'PolicyRegulatoryFramework',
+    'ProductFilterGeoTargetingRequirement',
+    'ProductFilterGeometry',
+    'ProductFilterKeyword',
+    'ProductFilterMetro',
+    'ProductFilterRadius',
+    'ProductFilterTravelTime',
+    'ProductFilterTrustedMatch',
+    'ProductOfferFilterAvailabilityHorizon',
+    'ProductOfferFilterMetro',
+    'ProductOfferFilterTrustedMatch',
+    'ProductOfferFilterVendorMetric',
+    'PropertyChangeSummary',
+    'ProvenanceVerifyAgent',
+    'PurchaseBinding',
+    'RefinementConstraints',
+    'RefinementResult',
+    'ReportPlanOutcomeDelivery',
+    'ReportPlanOutcomeDeliveryReportingPeriod',
+    'ReportPlanOutcomeFinding',
+    'ReportPlanOutcomePlanSummary',
+    'ReportingBucket',
+    'ReportingVendorMetric',
+    'RequestedCommittedMetric',
+    'RequiredVendorMetric',
+    'SignalDataSubjectRights',
+    'SignalDataSubjectRightsChannel',
+    'SignalModeling',
+    'SignalModelingDisclosure',
+    'SignalModelingDisclosureJurisdiction',
+    'SignalModelingSeedSource',
+    'SignalOnboarder',
+    'SignalRange',
+    'SignalTaxonomy',
+    'SignalTaxonomyValue',
+    'SignalTaxonomyValueMapping',
+    'SyncGovernanceAgentResult',
+    'SyncPlansPlan',
+    'SyncPlansPlanCategory',
+    'SyncPlansResolvedPolicy',
+    'UpstreamRecordedCall',
 })
 
 # Shared inline helper types are generated from one schema pointer but reused by
@@ -1687,6 +1789,10 @@ REF_ALIASES = {
     # CanonicalMediaBuyAction in Go; core/canonical-media-buy-action.json is the
     # object that available_actions items reference.
     'CanonicalMediaBuyAction': 'CanonicalAvailableAction',
+    # core/audience-source.json is the reference object (a dataset or a
+    # platform segment) that core/deployment.json's `delivery` points at;
+    # enums/audience-source.json is the string enum that owns AudienceSource.
+    'AudienceSource': 'AudienceSourceRef',
     # core/keyword-target.json (package-control.json's keyword add/remove rows)
     # PascalCases to KeywordTarget, which the inline items of
     # core/targeting.json#/properties/keyword_targets already own and export
@@ -2145,6 +2251,70 @@ INLINE_TYPE_HINTS = {
     ('KeywordTargetUpdate', 'bid_price'): '*float64',
 }
 
+# AdCP 3.3 fields whose target is a local definition, an inline object or a
+# schema the generator cannot name from the $ref alone.
+INLINE_TYPE_HINTS.update({
+    ('OpportunityContext', 'later_proposals'): '*OpportunityLaterProposals',
+    ('DoohInventorySummary', 'venue_counts'): 'DoohVenueCount',
+    ('CanonicalInstallment', 'derivative_of'): '*CanonicalInstallmentDerivation',
+    ('CanonicalInstallmentRef', 'collection_ref'): 'CanonicalCollectionRef',
+    ('BusinessCalendar', 'working_periods'): 'BusinessCalendarWorkingPeriod',
+    ('AccountRequestRecord', 'requested'): 'AccountRequestRequested',
+    ('ResponseCollection', 'related_collections'): 'CollectionRelatedCollection',
+    ('ResponseCollection', 'sample_content'): 'PublishedPostAsset',
+    ('ResponseCollection', 'distribution'): 'CollectionDistribution',
+    ('ResponseCollection', 'deadline_policy'): '*DeadlinePolicy',
+    # hold-policy.json's positive_duration is a local definition: a string.
+    ('HoldPolicy', 'min_duration'): 'string',
+    ('HoldPolicy', 'max_duration'): 'string',
+    ('HoldPolicy', 'max_total_duration'): 'string',
+    ('VendorMetricProvenance', 'vendor'): 'BrandReference',
+    ('VendorMetricProvenance', 'metric_id'): 'string',
+    ('VendorMetricProvenance', 'qualifier'): '*MetricQualifier',
+    ('InstallmentChange', 'installment_ref'): 'CanonicalInstallmentRef',
+    ('ProposalRefinement', 'installment_changes'): '[]InstallmentChange',
+    ('CanonicalProposal', 'holds'): 'CanonicalProposalHold',
+    ('RefinementResult', 'unsatisfied_installment_changes'): 'RefinementUnsatisfiedInstallmentChange',
+    ('RefinementUnsatisfiedInstallmentChange', 'installment_ref'): 'CanonicalInstallmentRef',
+    ('DeliveryDOOHMetrics', 'basis_metric'): '*DeliveryDOOHBasisMetric',
+    ('GetAdcpCapabilitiesResponse', 'business_calendars'): 'BusinessCalendar',
+    ('ListAccountsResponse', 'account_requests'): 'AccountRequestRecord',
+    ('ListProductsResponse', 'collections'): 'ResponseCollection',
+    ('RequestProposalsResponse', 'collections'): 'ResponseCollection',
+    ('RefineProposalsData', 'collections'): 'ResponseCollection',
+    ('ListProductsResponse', 'execution_readiness'): '*ListProductsExecutionReadiness',
+    ('Destination', 'delivery_method'): '*DestinationDeliveryMethod',
+    ('CollectionDistribution', 'identifiers'): 'CollectionDistributionIdentifier',
+    ('DeadlinePolicy', 'material_stages'): 'DeadlinePolicyMaterialStage',
+    ('PublishedPostAsset', 'identity_ref'): '*PublishedPostIdentityRef',
+    ('PublishedPostAsset', 'reference_authorization'): '*PublishedPostReferenceAuthorization',
+    ('DeliveryDOOHBasisMetric', 'vendor'): 'BrandReference',
+    ('DeliveryDOOHBasisMetric', 'metric_id'): 'string',
+    ('DeliveryDOOHBasisMetric', 'qualifier'): '*MetricQualifier',
+    ('ListProductsExecutionReadiness', 'products'): 'map[string]any',
+})
+
+# Every delivery row that carries print metrics and measurement provenance.
+for _provenance_type in (
+    'DeliveryTotals',
+    'DeliveryWindowPackage',
+    'MediaBuyDeliveryTotals',
+    'PackageDelivery',
+    'PackageCatalogItemDelivery',
+    'PackageCreativeDelivery',
+    'PackageKeywordDelivery',
+    'PackageGeoDelivery',
+    'PackageDeviceTypeDelivery',
+    'PackageDevicePlatformDelivery',
+    'PackageAudienceDelivery',
+    'PackagePlacementDelivery',
+):
+    INLINE_TYPE_HINTS.update({
+        (_provenance_type, 'print_metrics'): '*DeliveryPrintMetrics',
+        (_provenance_type, 'vendor_metric_provenance'): 'VendorMetricProvenance',
+    })
+
+
 for _delivery_metric_type in (
     'PackageCatalogItemDelivery',
     'PackageCreativeDelivery',
@@ -2256,6 +2426,7 @@ INTENTIONAL_ANY_FIELDS = {
     # slice in adcp-go#536 (typed request/response, capability readback,
     # discovery filter) — left dynamic here rather than pre-empting that work.
     ('UpdateMediaBuyRequest', 'frequency_cap'): 'root MediaBuy frequency_cap typed request/response shape is being built in adcp-go#536; left dynamic pending that slice',
+    ('ListProductsExecutionReadiness', 'products'): 'each value is core/product-execution-readiness.json, whose requirements reference core/product-execution-requirement.json and core/downstream-connection-requirement.json; Product.execution_requirements stays dynamic for the same reason (SCHEMA_32_RC_ANY_FIELDS), so the two move together',
 }
 
 # AdCP 3.2 expands many existing schemas with shapes that this generator
@@ -3705,6 +3876,40 @@ def request_only_struct_names():
     return requested - answered
 
 
+_LEGACY_VALUE_NUMBERS = None
+
+def legacy_value_numbers():
+    """{(Go type, json name)} of the optional number fields that adcp/v3 already
+    generated as plain values before AdCP 3.3 (legacy_value_numbers.txt). Their
+    type stays: changing it breaks callers. Every other optional number the
+    schema lets be zero is generated as a pointer."""
+    global _LEGACY_VALUE_NUMBERS
+    if _LEGACY_VALUE_NUMBERS is None:
+        text = (SCRIPT_DIR / 'legacy_value_numbers.txt').read_text()
+        _LEGACY_VALUE_NUMBERS = frozenset(
+            tuple(line.split('.', 1)) for line in text.split() if line
+        )
+    return _LEGACY_VALUE_NUMBERS
+
+def schema_allows_zero(prop):
+    """False when a number schema cannot be satisfied by 0."""
+    if not isinstance(prop, dict):
+        return True
+    low, high = prop.get('minimum'), prop.get('maximum')
+    ex_low, ex_high = prop.get('exclusiveMinimum'), prop.get('exclusiveMaximum')
+    if isinstance(low, (int, float)) and low > 0:
+        return False
+    if isinstance(high, (int, float)) and high < 0:
+        return False
+    if isinstance(ex_low, (int, float)) and not isinstance(ex_low, bool) and ex_low >= 0:
+        return False
+    if isinstance(ex_high, (int, float)) and not isinstance(ex_high, bool) and ex_high <= 0:
+        return False
+    if 'const' in prop and prop['const'] != 0:
+        return False
+    if isinstance(prop.get('enum'), list) and 0 not in prop['enum']:
+        return False
+    return True
 
 def should_pointer_optional_type(go_type):
     """True when an optional zero-value field needs a pointer to omit cleanly."""
@@ -3779,6 +3984,19 @@ def field_go_type_info(type_name, json_name, prop, required_set):
         go_type = '*bool'
     elif not is_required and should_pointer_optional_type(go_type) and not direct_enum_ref:
         go_type = f'*{go_type}'
+    elif (not is_required and go_type in ('int', 'float64') and not has_hint
+          and (type_name, json_name) not in legacy_value_numbers()
+          and schema_allows_zero(prop)):
+        # An optional number whose zero the schema allows: a value with omitempty
+        # cannot send a real 0, and the type cannot change once callers use it.
+        go_type = f'*{go_type}'
+    kept = KEPT_FIELD_SHAPES.get(hint_key, {}).get('go_type')
+    if kept:
+        go_type = kept
+    if hint_key in POINTER_SLICE_FIELDS:
+        if not go_type.startswith('[]'):
+            raise ValueError(f'POINTER_SLICE_FIELDS{hint_key}: {go_type} is not a slice')
+        go_type = '*' + go_type
     return go_type, reason
 
 def accepts_null_field(type_name, json_name, prop, required_set, go_type):
@@ -3831,16 +4049,157 @@ def send_fields_methods(name):
     )
 
 
+# The adcp/v3 module stays source-compatible across schema bundle bumps: a
+# bundle may add fields and types, but a Go caller of the previous release must
+# keep compiling and must keep getting the same bytes on the wire. The three
+# tables below are the generator's only way to hold a shape the new bundle would
+# change; each entry states why. A hand edit to types_gen.go is never the answer.
+
 # Protocol-envelope fields a union branch keeps as struct fields. 3.3 moved
 # these from the branches to the response root (`allOf` core/protocol-envelope,
 # adcontextprotocol/adcp#8547), which a branch struct does not inherit. They
-# stay valid on the wire, so dropping the field would silently lose them and
-# break callers that set them.
+# stay valid on the wire (the branches are open and the root composes the
+# envelope), so dropping the field would silently lose them and break callers
+# that set them. Each field is read from the envelope schema.
 ENVELOPE_FIELDS = {
     # CreateMediaBuySubmittedResponse(taskID, message) sets it.
     'CreateMediaBuySubmitted': ('message',),
+    'CommitmentError': ('replayed',),
+    'CommitmentSubmitted': ('message', 'replayed'),
+    'CommittedMediaBuy': ('replayed',),
+    'ControlApplied': ('replayed',),
+    'ControlError': ('replayed',),
+    'ControlSubmitted': ('message', 'replayed'),
+    # comply_test_controller branches: the root composes the envelope, whose
+    # `message` is how a controller acknowledges a scenario.
+    'ForcedDirectiveSuccess': ('message',),
+    'SeedSuccess': ('message',),
+    'SimulationSuccess': ('message',),
+    'StateTransitionSuccess': ('message',),
 }
 ENVELOPE_SCHEMA = 'core/protocol-envelope.json'
+
+# Fields whose Go shape stays as the previous bundle generated it, because the
+# new schema would change the type or the json tag of a field callers already
+# use. `go_type` keeps the Go type, `omit` keeps the tag option ('' for none).
+# Either key may be left out to take the generated value.
+KEPT_FIELD_SHAPES = {
+    ('ReportingWebhook', 'authentication'): {
+        'go_type': 'LegacyWebhookAuthentication',
+        'omit': 'omitzero',
+        'reason': 'authentication is optional from 3.3 (an absent block means the seller signs under '
+                  'signing_profile) and was required before. A pointer would change the type of a field '
+                  'callers set; the value type stays and omitzero drops the zero value, which the '
+                  'schema rejects anyway (schemes needs an item).',
+    },
+    ('ArtifactWebhookConfig', 'authentication'): {
+        'go_type': 'LegacyWebhookAuthentication',
+        'omit': 'omitzero',
+        'reason': 'same as ReportingWebhook.authentication: optional from 3.3, kept a value, '
+                  'zero value omitted.',
+    },
+    ('DemographicPredicate', 'age'): {
+        'go_type': 'DemographicAgeRange',
+        'omit': 'omitzero',
+        'reason': 'age was required and is now one of two alternatives (age or gender). The value type '
+                  'stays; omitzero drops a zero range, which the schema rejects (at least one bound is '
+                  'required), so a gender-only predicate is expressible.',
+    },
+    ('CanonicalAvailableAction', 'sla'): {
+        'go_type': '*SlaWindow',
+        'reason': 'the report_media_buy_issue branch narrows sla to EscalationSla (response_max '
+                  'required, completion_max forbidden) while the other branches use SlaWindow. '
+                  'SlaWindow holds both, and the existing field type does not change.',
+    },
+    ('CanonicalAvailableAction', 'mode'): {
+        'go_type': 'CanonicalMediaBuyActionMode',
+        'reason': 'the report_media_buy_issue branch pins mode to the const seller_managed, which the '
+                  'union flattening reads as a plain string; the enum alias stays so the field keeps '
+                  'its documented type (an alias of string, so no caller sees a difference).',
+    },
+    # status became required on these responses from 3.3 (protocol envelope) and
+    # is a new field here. It stays omitempty so a caller that never sets it
+    # sends the bytes it sent before, not an empty string; the response builders
+    # set it, as they do for every other response.
+    ('CheckGovernanceResponse', 'status'): {
+        'omit': 'omitempty',
+        'reason': 'new in 3.3 and required by the protocol envelope; omitempty keeps what an '
+                  'existing caller sends unchanged.',
+    },
+    ('ListProductsResponse', 'status'): {
+        'omit': 'omitempty',
+        'reason': 'see CheckGovernanceResponse.status.',
+    },
+    ('ReportPlanOutcomeResponse', 'status'): {
+        'omit': 'omitempty',
+        'reason': 'see CheckGovernanceResponse.status.',
+    },
+    ('DeclineProposalsResponse', 'status'): {
+        'omit': 'omitempty',
+        'reason': 'status is required on every response from 3.3 (protocol envelope). The tag stays '
+                  'omitempty so a caller that leaves it empty keeps sending what it sent before '
+                  'instead of an empty string; the response builders set it.',
+    },
+    ('RefineProposalsData', 'status'): {
+        'omit': 'omitempty',
+        'reason': 'see DeclineProposalsResponse.status.',
+    },
+    ('RequestProposalsResponse', 'status'): {
+        'omit': 'omitempty',
+        'reason': 'see DeclineProposalsResponse.status.',
+    },
+}
+# `impressions` is required by every delivery-metrics shape in 3.2 and optional
+# from 3.3 ("an absent value means the seller did not measure impressions for the
+# row; it does not mean zero"). omitempty would turn a measured zero into
+# "not measured", so these keep the tag. A pointer would change the field type.
+for _impressions_type in (
+    'MediaBuyDailyBreakdown',
+    'PackageAudienceDelivery',
+    'PackageCatalogItemDelivery',
+    'PackageCreativeDelivery',
+    'PackageDailyBreakdown',
+    'PackageDevicePlatformDelivery',
+    'PackageDeviceTypeDelivery',
+    'PackageGeoDelivery',
+    'PackageKeywordDelivery',
+    'PackagePlacementDelivery',
+):
+    KEPT_FIELD_SHAPES[(_impressions_type, 'impressions')] = {
+        'omit': '',
+        'reason': 'impressions is optional from 3.3, and omitempty would turn a measured zero into '
+                  '"not measured"; the tag stays as it was.',
+    }
+
+# Slice fields 3.3 adds to structs that are comparable today. A slice field makes
+# a comparable struct stop being comparable, so `a == b` and use as a map key
+# stop compiling for existing callers. The field is a pointer to a slice with
+# omitempty instead: nil is absent, and the struct stays comparable. Decoding and
+# encoding are lossless; the cost is one dereference.
+POINTER_SLICE_FIELDS = {
+    ('ProductIdentity', 'match_keys'): 'ProductIdentity is comparable',
+    ('ListAccountsRequest', 'request_ids'): 'ListAccountsRequest is comparable',
+    ('CanonicalProposal', 'holds'): 'CanonicalProposal is comparable',
+}
+
+
+# Types whose schema offers two exclusive forms of one value, where the first
+# form is required in an earlier bundle and its fields are plain values. The
+# struct carries the fields of both forms with omitempty (so a tool's inferred
+# input schema does not make either form required), and MarshalJSON writes one
+# form: the first form's fields are always written, as they were when they were
+# required, so a zero value such as hour 0 is not dropped; the second form is
+# written only when one of its fields is set. Setting both is an error.
+ALTERNATIVE_FORMS = {
+    'DaypartTarget': {
+        'forms': (
+            ('hours', ('start_hour', 'end_hour')),
+            ('clock', ('start_time', 'end_time')),
+        ),
+        'reason': 'whole hours (start_hour, end_hour) were required before 3.3; 3.3 adds minute-resolution '
+                  'clock times (start_time, end_time) as the other form of the same window.',
+    },
+}
 
 
 def schema_to_struct(name, schema):
@@ -3859,6 +4218,9 @@ def schema_to_struct(name, schema):
     flat = flat_required_union(schema) if _is_tool_response_object(schema) else None
     flat_conditional = flat_union_conditional_fields(flat) if flat else []
 
+    alt_forms = ALTERNATIVE_FORMS.get(name)
+    alt_form_fields = {j for _, names in alt_forms['forms'] for j in names} if alt_forms else set()
+    field_info = []
     fields = []
     null_names = []
     for json_name, prop in props.items():
@@ -3873,6 +4235,11 @@ def schema_to_struct(name, schema):
             null_names.append(go_name)
 
         omit = 'omitempty' if not is_required else ''
+        kept_omit = KEPT_FIELD_SHAPES.get((name, json_name), {}).get('omit')
+        if kept_omit is not None:
+            omit = kept_omit
+        if alt_forms and json_name in alt_form_fields:
+            omit = 'omitempty'
         if flat and json_name in flat_conditional and go_type.startswith(('[]', 'map[')):
             # omitzero, not omitempty: nil is absent and an empty non-nil value
             # is sent, as a branch that requires the field needs for an empty page.
@@ -3888,6 +4255,11 @@ def schema_to_struct(name, schema):
         deprecated = deprecated_comment(prop)
         if deprecated:
             fields.append(f'\t// {deprecated}')
+        if (name, json_name) in POINTER_SLICE_FIELDS:
+            fields.append(
+                f'\t// A pointer to a slice, so that {POINTER_SLICE_FIELDS[(name, json_name)]} '
+                'and stays so; nil omits the field.'
+            )
         if flat and json_name in flat_conditional and go_type.startswith(('[]', 'map[')):
             values = [
                 b['value'] for b in flat['branches'] if json_name in b['required']
@@ -3899,6 +4271,7 @@ def schema_to_struct(name, schema):
                     'empty value; nil omits the key and Validate reports it.'
                 )
         fields.append(f'\t{go_name} {go_type} {tag}{comment}')
+        field_info.append((go_name, go_type, json_name, omit))
 
     if null_names:
         fields.append(null_fields_declaration(null_names))
@@ -3909,9 +4282,68 @@ def schema_to_struct(name, schema):
     )
     doc = f'// {name} — {desc}\n' if desc else ''
     out = f'{doc}type {name} struct {{\n' + '\n'.join(fields) + '\n}\n'
+    if alt_forms:
+        out += '\n' + alternative_forms_methods(name, alt_forms, field_info, required_set)
     if null_names:
         out += '\n' + send_fields_methods(name)
     return out
+
+def alternative_forms_methods(name, spec, field_info, required_set):
+    """MarshalJSON for a type with two exclusive forms (see ALTERNATIVE_FORMS).
+
+    Each form is written through a struct that lists the type's fields in their
+    schema order, the other form's fields left out and this form's fields
+    carrying no omitempty. The first form therefore encodes exactly as the
+    type did when its fields were required."""
+    forms = spec['forms']
+    info = {j: (go_name, go_type) for go_name, go_type, j, _ in field_info}
+    names = {j: info[j][0] for _, js in forms for j in js}
+    for _, js in forms:
+        for j in js:
+            if j not in info:
+                raise ValueError(f'ALTERNATIVE_FORMS[{name!r}]: no field {j!r}')
+
+    def present(j):
+        go_name, go_type = info[j]
+        if go_type in ('int', 'int64', 'float64'):
+            return f'v.{go_name} != 0'
+        if go_type == 'string':
+            return f'v.{go_name} != ""'
+        raise ValueError(f'ALTERNATIVE_FORMS[{name!r}]: field {j!r} has unsupported type {go_type}')
+
+    flags = {label: ' || '.join(present(j) for j in js) for label, js in forms}
+    (first_label, first_js), (second_label, second_js) = forms
+
+    def form_struct(label, js, ind):
+        lines = []
+        for go_name, go_type, j, omit in field_info:
+            if j in names and j not in js:
+                continue
+            tag = f'json:"{j}"' if j in js else f'json:"{j}' + (f',{omit}' if omit else '') + '"'
+            lines.append(f'{ind}\t{go_name} {go_type} `{tag}`')
+        return lines
+
+    def literal(js):
+        return ', '.join(f'v.{go_name}' for go_name, _, j, _ in field_info if j not in names or j in js)
+
+    parts = [f'// MarshalJSON writes {name} in one of its two forms: ' + ' or '.join(
+        f'{label} ({", ".join(js)})' for label, js in forms) + '.',
+             f'// The {first_label} form is written whenever the {second_label} form is not used, with its fields',
+             '// always present as they were when they were required, so a zero value such as hour 0 is kept.',
+             f'// Setting both forms is an error.',
+             f'func (v {name}) MarshalJSON() ([]byte, error) {{',
+             f'\t{first_label} := {flags[first_label]}',
+             f'\t{second_label} := {flags[second_label]}',
+             f'\tif {first_label} && {second_label} {{',
+             f'\t\treturn nil, fmt.Errorf("{name}: ({", ".join(first_js)}) and ({", ".join(second_js)}) are mutually exclusive")',
+             '\t}',
+             f'\tif {second_label} {{',
+             '\t\treturn json.Marshal(struct {']
+    parts += form_struct(second_label, second_js, '\t')
+    parts += ['\t\t}{' + literal(second_js) + '})', '\t}', '\treturn json.Marshal(struct {']
+    parts += form_struct(first_label, first_js, '')
+    parts += ['\t}{' + literal(first_js) + '})', '}', '']
+    return '\n'.join(parts)
 
 def _flat_union_presence(name, json_name, go_type, enum_types):
     """Go test for "this field was sent" on a flat union struct, as
@@ -4347,7 +4779,7 @@ def enum_members(name, values):
         if v == '':
             raise ValueError(f'{name} enum value must not be empty')
         # Replace dots and other invalid chars for Go identifiers
-        safe_v = v.replace('.', '_').replace('-', '_').replace(' ', '_')
+        safe_v = v.replace('.', '_').replace('-', '_').replace(' ', '_').replace('/', '_')
         const_name = name + pascal_case(safe_v)
         if not re.match(r'^[A-Za-z_][A-Za-z0-9_]*$', const_name):
             raise ValueError(f'{name} enum value {v!r} cannot be converted to a Go identifier')
