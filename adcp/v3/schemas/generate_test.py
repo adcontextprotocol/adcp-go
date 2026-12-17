@@ -2654,9 +2654,10 @@ class CommitmentResponseGenerationTest(unittest.TestCase):
         )
 
     def test_typed_request_fields_reach_no_null_branch(self):
-        # A typed Go field decodes null like omission and drops it on encode;
-        # adcp-go#536 is deciding the request-side encoding. So every request
-        # field whose schema reaches a null branch must stay a reviewed `any`.
+        # A typed Go field decodes null like omission and drops it on encode, so
+        # every one of these request fields whose schema reaches a null branch
+        # stays a reviewed `any`, and the struct sends the null (NullFields or
+        # ClearField).
         def reaches_null(node, seen):
             if isinstance(node, list):
                 return any(reaches_null(item, seen) for item in node)
@@ -2770,7 +2771,7 @@ class ControlMediaBuyGenerationTest(unittest.TestCase):
         )
         self.assertIn('BidPrice *float64 `json:"bid_price,omitempty"`', " ".join(source.split()))
 
-    def test_nullable_request_fields_are_reviewed_any_naming_536(self):
+    def test_nullable_request_fields_are_reviewed_any_naming_how_null_is_sent(self):
         fields = {
             ("ControlMediaBuyRequest", "daily_budget_cap"),
             ("ControlMediaBuyRequest", "frequency_cap"),
@@ -2784,7 +2785,8 @@ class ControlMediaBuyGenerationTest(unittest.TestCase):
         }
         for key in sorted(fields):
             with self.subTest(field=key):
-                self.assertIn("adcp-go#536", generate.INTENTIONAL_ANY_FIELDS[key])
+                reason = generate.INTENTIONAL_ANY_FIELDS[key]
+                self.assertTrue("NullFields" in reason or "ClearField" in reason, reason)
                 entry = self.entries[key[0]]
                 prop = generate.schema_properties(entry["schema_obj"])[key[1]]
                 go_type, _ = generate.field_go_type_info(
@@ -3649,6 +3651,229 @@ class ListProductsGenerationTest(unittest.TestCase):
         # The schema form is a rule it does not model, so that bump stops here.
         composed["dependencies"] = {"collections": {"required": ["products"]}}
         self.assertIsNone(generate.flat_required_union(composed))
+
+
+BUNDLE_PRESENT = (Path(generate.__file__).parent / "media-buy" / "update-media-buy-request.json").exists()
+
+# The nullable, non-required properties of the structs that only requests reach.
+# Each one is in its struct's NullFields list; the Go field type is unchanged.
+NULL_FIELDS_INVENTORY = {
+    "UpdateMediaBuyRequest": ["DailyBudgetCap", "FrequencyCap", "BudgetCapTimezone", "Bidding"],
+    "PackageUpdate": ["Budget", "MinSpendTarget", "Bidding", "DailyBudgetCap"],
+    "ControlMediaBuyRequest": ["DailyBudgetCap", "FrequencyCap", "BudgetCapTimezone", "Bidding"],
+    "PackageControl": ["Budget", "DailyBudgetCap", "MinSpendTarget", "Bidding"],
+}
+
+
+class NullBranchTest(unittest.TestCase):
+    def test_the_shapes_that_accept_null(self):
+        for name, prop in (
+            ("type list", {"type": ["number", "null"]}),
+            ("anyOf branch", {"anyOf": [{"type": "string"}, {"type": "null"}]}),
+            ("oneOf branch", {"oneOf": [{"type": "object"}, {"const": None}]}),
+            ("nested union", {"anyOf": [{"oneOf": [{"type": "integer"}, {"type": "null"}]}]}),
+            ("enum value", {"enum": ["a", None]}),
+            ("const", {"const": None}),
+            ("single allOf", {"allOf": [{"type": ["string", "null"]}]}),
+        ):
+            with self.subTest(name):
+                self.assertTrue(generate.schema_has_null_branch(prop))
+
+    def test_the_shapes_that_do_not(self):
+        for name, prop in (
+            ("plain", {"type": "string"}),
+            ("array", {"type": "array", "items": {"type": ["string", "null"]}}),
+            ("object whose property is nullable", {"type": "object", "properties": {"a": {"type": ["string", "null"]}}}),
+            ("enum", {"enum": ["a", "b"]}),
+            ("union without null", {"anyOf": [{"type": "string"}, {"type": "integer"}]}),
+            ("not a schema", True),
+        ):
+            with self.subTest(name):
+                self.assertFalse(generate.schema_has_null_branch(prop))
+
+    def test_a_ref_is_followed_and_a_cycle_stops(self):
+        refs = {"nullable.json": {"type": ["string", "null"]}, "loop.json": {"$ref": "loop.json"}}
+        with mock.patch.object(generate, "resolve_ref_schema", side_effect=refs.get):
+            self.assertTrue(generate.schema_has_null_branch({"$ref": "nullable.json"}))
+            self.assertFalse(generate.schema_has_null_branch({"$ref": "loop.json"}))
+
+
+class NullFieldsGenerationTest(unittest.TestCase):
+    SCHEMA = {
+        "type": "object",
+        "properties": OrderedDict([
+            ("name", {"type": "string"}),
+            ("cap", {"type": ["number", "null"], "description": "Daily cap. Null removes it."}),
+            ("window", {"type": ["integer", "null"]}),
+            ("needed", {"type": ["string", "null"]}),
+            ("plain", {"type": "string"}),
+        ]),
+        "required": ["name", "needed"],
+    }
+
+    def generate(self, request_only=("Holder",)):
+        with mock.patch.object(generate, "request_only_struct_names", return_value=frozenset(request_only)):
+            return generate.schema_to_struct("Holder", self.SCHEMA)
+
+    def test_a_request_only_struct_gets_the_list_and_an_encode_only_method(self):
+        got = self.generate()
+
+        self.assertIn('\tNullFields []string `json:"-" adcp:"Cap,Window"`\n}\n', got)
+        self.assertIn("func (s Holder) MarshalJSON() ([]byte, error) {", got)
+        self.assertIn("\treturn marshalSendFields[Holder](noMethod(s))", got)
+        self.assertNotIn("UnmarshalJSON", got, "the lists are for sending; decoding stays as encoding/json does it")
+
+    def test_the_list_names_only_optional_fields_whose_schema_accepts_null(self):
+        got = self.generate()
+
+        tag = re.search(r'adcp:"([^"]*)"', got).group(1).split(",")
+        self.assertEqual(["Cap", "Window"], tag)  # not Name, Needed (required) or Plain
+
+    def test_the_field_types_do_not_change(self):
+        with_list = self.generate()
+        without = self.generate(request_only=())
+
+        self.assertNotIn("NullFields", without)
+        self.assertNotIn("MarshalJSON", without)
+        fields = lambda src: [line for line in src.splitlines() if line.startswith("\t") and "json:" in line and "NullFields" not in line]
+        self.assertEqual(fields(without), fields(with_list))
+
+    def test_a_struct_a_response_shares_is_left_alone(self):
+        # request_only_struct_names is requested minus answered.
+        with mock.patch.object(generate, "request_reach", return_value=(frozenset({"Holder"}), frozenset({"Holder"}))):
+            got = generate.schema_to_struct("Holder", self.SCHEMA)
+        self.assertNotIn("NullFields", got)
+
+    def test_an_optional_field_is_not_listed(self):
+        with mock.patch.object(generate, "request_only_struct_names", return_value=frozenset({"Holder"})):
+            self.assertFalse(generate.accepts_null_field(
+                "Holder", "cap", self.SCHEMA["properties"]["cap"], {"name"}, "Optional[float64]",
+            ))
+            self.assertTrue(generate.accepts_null_field(
+                "Holder", "cap", self.SCHEMA["properties"]["cap"], {"name"}, "*float64",
+            ))
+            self.assertFalse(generate.accepts_null_field(
+                "Holder", "needed", self.SCHEMA["properties"]["needed"], {"needed"}, "*string",
+            ))
+            self.assertFalse(generate.accepts_null_field(
+                "Holder", "plain", self.SCHEMA["properties"]["plain"], set(), "string",
+            ))
+
+    def test_the_doc_comment_is_wrapped_and_names_a_field_of_the_list(self):
+        got = self.generate()
+
+        comment = got.split("\n\tNullFields")[0].rsplit("\n}", 1)[0]
+        lines = [l for l in comment.splitlines() if l.startswith("\t// NullFields") or l.startswith("\t// ")]
+        self.assertTrue(lines)
+        self.assertTrue(all(len(l.expandtabs(4)) <= 84 for l in lines), lines)
+        flat = " ".join(line.strip().removeprefix("//").strip() for line in got.splitlines())
+        self.assertIn('(e.g. "Cap")', flat)
+        self.assertIn("It is an error if a field in this list has a non-empty value", flat)
+
+    def test_the_generated_source_is_valid_go_layout(self):
+        got = self.generate()
+
+        self.assertEqual(got.count("{"), got.count("}"))
+        self.assertTrue(got.endswith("}\n"))
+
+    @unittest.skipUnless(BUNDLE_PRESENT, "schema bundle has not been downloaded")
+    def test_the_real_bundle_gives_the_four_request_structs_their_lists(self):
+        self.assertEqual(
+            {"ControlMediaBuyRequest", "PackageControl", "PackageUpdate", "UpdateMediaBuyRequest"},
+            generate.request_only_struct_names() & set(NULL_FIELDS_INVENTORY),
+        )
+        found = {}
+        for entry in generate.generated_schema_entries():
+            if entry["kind"] != "struct":
+                continue
+            schema = entry["schema_obj"]
+            required = generate.schema_required_names(schema)
+            for json_name, prop in generate.schema_properties(schema).items():
+                if not isinstance(prop, dict):
+                    continue
+                go_type, _ = generate.field_go_type_info(entry["name"], json_name, prop, required)
+                if generate.accepts_null_field(entry["name"], json_name, prop, required, go_type):
+                    found.setdefault(entry["name"], []).append(generate.pascal_case(json_name))
+        self.assertEqual(NULL_FIELDS_INVENTORY, found)
+        self.assertEqual(16, sum(len(v) for v in found.values()))
+
+    @unittest.skipUnless(BUNDLE_PRESENT, "schema bundle has not been downloaded")
+    def test_a_shared_struct_is_not_request_only(self):
+        requested, answered = generate.request_reach()
+
+        for name in ("WebhookActivityRecord", "ForecastPointDimension"):
+            with self.subTest(name):
+                self.assertIn(name, requested)
+                self.assertIn(name, answered)
+                self.assertNotIn(name, generate.request_only_struct_names())
+
+
+class RequestReachTest(unittest.TestCase):
+    """The walk behind request_only_struct_names, on a fake bundle."""
+
+    SCHEMAS = {
+        "tools/make-request.json": {"properties": {"item": {"$ref": "core/item.json"}, "loose": {"$ref": "core/both.json"}}},
+        "tools/make-response.json": {"properties": {"echo": {"$ref": "core/both.json"}}},
+        "core/item.json": {"properties": {"part": {"$ref": "core/part.json"}}},
+        "core/part.json": {"type": "object"},
+        "core/both.json": {"type": "object"},
+        "core/unreached.json": {"type": "object"},
+    }
+
+    HINTS = {}
+
+    def reach(self):
+        specs = {
+            "MakeRequest": {"tools/make-request.json"}, "MakeResponse": {"tools/make-response.json"},
+            "Item": {"core/item.json"}, "Part": {"core/part.json"}, "Both": {"core/both.json"},
+            "Unreached": {"core/unreached.json"},
+        }
+        with (
+            mock.patch.object(generate, "schema_exists", side_effect=lambda rel: rel in self.SCHEMAS),
+            mock.patch.object(generate, "load_schema_spec", side_effect=lambda spec: self.SCHEMAS[spec.split("#", 1)[0]]),
+            mock.patch.object(generate, "ref_to_schema_path", side_effect=lambda ref: ref),
+            mock.patch.object(generate, "TOOL_SCHEMAS", ["tools/make-request.json", "tools/make-response.json"]),
+            mock.patch.object(generate, "WEBHOOK_SCHEMAS", []),
+            mock.patch.object(generate, "_specs_by_struct_name", return_value=specs),
+            mock.patch.object(generate, "INLINE_TYPE_HINTS", self.HINTS),
+            mock.patch.object(generate, "_REQUEST_REACH_CACHE", None),
+        ):
+            return generate.request_reach(), generate.request_only_struct_names()
+
+    def test_requested_answered_and_request_only(self):
+        (requested, answered), only = self.reach()
+
+        self.assertEqual({"MakeRequest", "Item", "Part", "Both"}, set(requested))
+        self.assertEqual({"MakeResponse", "Both"}, set(answered))
+        self.assertEqual({"MakeRequest", "Item", "Part"}, set(only))
+
+    def test_a_type_hint_on_a_reached_struct_reaches_the_struct_it_names(self):
+        # INLINE_TYPE_HINTS reuses a Go type for a field whose own schema pointer
+        # does not show it; the reused struct is reached with the hinted one.
+        self.HINTS = {("Item", "part"): "[]Unreached"}
+        try:
+            (requested, answered), only = self.reach()
+        finally:
+            self.HINTS = {}
+
+        self.assertIn("Unreached", requested)
+        self.assertIn("Unreached", only)
+        self.assertNotIn("Unreached", answered)
+
+    def test_a_type_hint_on_a_struct_nothing_reaches_adds_nothing(self):
+        self.HINTS = {("Unreached", "x"): "[]Part", ("Nope", "y"): "[]Unreached"}
+        try:
+            (requested, _), _ = self.reach()
+        finally:
+            self.HINTS = {}
+
+        self.assertNotIn("Unreached", requested)
+
+    def test_a_node_inside_a_reached_schema_is_reached(self):
+        self.assertTrue(generate._spec_is_covered({"a.json#/properties/x"}, "a.json#/properties/x/items"))
+        self.assertTrue(generate._spec_is_covered({"a.json"}, "a.json#/properties/x"))
+        self.assertFalse(generate._spec_is_covered({"a.json#/properties/y"}, "a.json#/properties/x"))
+        self.assertFalse(generate._spec_is_covered({"b.json"}, "a.json"))
 
 
 if __name__ == "__main__":

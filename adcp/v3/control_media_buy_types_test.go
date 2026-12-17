@@ -210,13 +210,15 @@ func TestCanonicalKeywordTargetIsNotTheTargetingKeywordTarget(t *testing.T) {
 }
 
 // Request properties whose schema allows null mean "clear it" (daily_budget_cap:
-// "null removes it"). Their Go type is a reviewed `any` until adcp-go#536
-// settles the three-state encoding, and `any` with omitempty does not keep a
-// top-level null: it decodes to nil and the key is dropped on encode, as for a
-// *float64 and as for UpdateMediaBuyRequest.frequency_cap. This pins that
-// limitation so changing it is a deliberate act of #536. The expected output
-// below is knowingly not a valid request (a package patch needs a control
-// field): a proxy that decodes and re-encodes would drop the clear.
+// "null removes it"). Their Go type is a reviewed `any`, and `any` with
+// omitempty does not keep a top-level null: it decodes to nil and the key is
+// dropped on encode, as for a *float64 and as for
+// UpdateMediaBuyRequest.frequency_cap. The structs' NullFields list sends a
+// clear, but it is for sending: decoding does not fill it, so a decoded null is
+// still read as not sent. This pins that, so changing it is a deliberate act.
+// The expected output below is knowingly not a valid request (a package patch
+// needs a control field): a proxy that decodes and re-encodes would drop the
+// clear.
 func TestControlMediaBuyRequestNullFieldsDecodeLikeOmission(t *testing.T) {
 	requireSchemaBundle(t)
 	raw := `{"idempotency_key":"control-mb-0000007","account":{"account_id":"acc_1"},"media_buy_id":"mb_1","revision":3,"daily_budget_cap":null,"frequency_cap":null,"budget_cap_timezone":null,"bidding":null,"packages":[{"package_id":"pkg_1","budget":null,"daily_budget_cap":null,"min_spend_target":null,"bidding":null}]}`
@@ -228,11 +230,13 @@ func TestControlMediaBuyRequestNullFieldsDecodeLikeOmission(t *testing.T) {
 	assert.Nil(t, req.FrequencyCap)
 	assert.Nil(t, req.BudgetCapTimezone)
 	assert.Nil(t, req.Bidding)
+	assert.Nil(t, req.NullFields)
 	pkg := req.Packages[0]
 	assert.Nil(t, pkg.Budget)
 	assert.Nil(t, pkg.DailyBudgetCap)
 	assert.Nil(t, pkg.MinSpendTarget)
 	assert.Nil(t, pkg.Bidding)
+	assert.Nil(t, pkg.NullFields)
 
 	out, err := json.Marshal(req)
 	require.NoError(t, err)
@@ -243,8 +247,7 @@ func TestControlMediaBuyRequestNullFieldsDecodeLikeOmission(t *testing.T) {
 	assert.NotErrorIs(t, invalid, errSchemaBundleMissing)
 
 	// A caller sends a clear with ClearField (inputs.go), which marshals as null
-	// in an `any` field with omitempty. That works only because these fields are
-	// `any`; the typed encoding is #536's.
+	// in an `any` field with omitempty, or with the struct's NullFields list.
 	cleared := ControlMediaBuyRequest{
 		IdempotencyKey: "control-mb-0000008", Account: CanonicalAccountRef{AccountID: "acc_1"},
 		MediaBuyID: "mb_1", Revision: 3,

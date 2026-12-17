@@ -18,8 +18,10 @@ type EmptyInput struct{}
 //
 //	input.GeoCountries = adcp.ClearField()  // sends "geo_countries": null
 //
-// It is for fields that stay `any`. A typed field uses [Optional]: write
-// [Null] to send null.
+// It is for fields that stay `any`. A new typed field uses [Optional]: write
+// [Null] to send null. A field of a struct that carries a NullFields list can be
+// named in that list instead (see NullFields); a field that holds ClearField()
+// and is also in the list is sent as null once.
 func ClearField() any {
 	return (*struct{})(nil)
 }

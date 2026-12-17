@@ -9775,6 +9775,24 @@ type PackageUpdate struct {
 	Creatives              []CreativeAsset       `json:"creatives,omitempty"`                // Replace this package's inline creative assets. Native localization is not
 	Context                any                   `json:"context,omitempty"`
 	Ext                    any                   `json:"ext,omitempty"`
+	// NullFields is a list of Go field names (e.g. "Budget") to include in
+	// requests with the JSON null value. By default, fields with empty values are
+	// omitted from requests. However, any field with an empty value appearing in
+	// NullFields is sent as null, which the schemas of these fields accept. What
+	// null means is in each field's schema description where the schema gives it
+	// one (for example, "null removes it"). Only the fields in this field's adcp
+	// tag can be named: they are the ones whose schemas accept null. It is an
+	// error if a field in this list has a non-empty value, is not in the tag, or
+	// is not a field of this struct. The list is for sending: decoding does not
+	// fill it, so a received null is read as not sent. See sendfields.go.
+	NullFields []string `json:"-" adcp:"Budget,MinSpendTarget,Bidding,DailyBudgetCap"`
+}
+
+// MarshalJSON encodes PackageUpdate as encoding/json does, and adds each field that
+// NullFields lists as null. It returns an error for an entry it cannot send.
+func (s PackageUpdate) MarshalJSON() ([]byte, error) {
+	type noMethod PackageUpdate
+	return marshalSendFields[PackageUpdate](noMethod(s))
 }
 
 // PackageControl — Operational controls for an existing package that remain inside its accepted commercial envelope.
@@ -9796,6 +9814,24 @@ type PackageControl struct {
 	NegativeKeywordsAdd    []CanonicalKeywordTarget `json:"negative_keywords_add,omitempty"`
 	NegativeKeywordsRemove []CanonicalKeywordTarget `json:"negative_keywords_remove,omitempty"`
 	OptimizationGoals      []any                    `json:"optimization_goals,omitempty"`
+	// NullFields is a list of Go field names (e.g. "Budget") to include in
+	// requests with the JSON null value. By default, fields with empty values are
+	// omitted from requests. However, any field with an empty value appearing in
+	// NullFields is sent as null, which the schemas of these fields accept. What
+	// null means is in each field's schema description where the schema gives it
+	// one (for example, "null removes it"). Only the fields in this field's adcp
+	// tag can be named: they are the ones whose schemas accept null. It is an
+	// error if a field in this list has a non-empty value, is not in the tag, or
+	// is not a field of this struct. The list is for sending: decoding does not
+	// fill it, so a received null is read as not sent. See sendfields.go.
+	NullFields []string `json:"-" adcp:"Budget,DailyBudgetCap,MinSpendTarget,Bidding"`
+}
+
+// MarshalJSON encodes PackageControl as encoding/json does, and adds each field that
+// NullFields lists as null. It returns an error for an entry it cannot send.
+func (s PackageControl) MarshalJSON() ([]byte, error) {
+	type noMethod PackageControl
+	return marshalSendFields[PackageControl](noMethod(s))
 }
 
 // ProposalRefinement — Fork an immutable proposal or finalize a draft into a held committed snapshot. Revising with
@@ -13369,6 +13405,24 @@ type UpdateMediaBuyRequest struct {
 	IdempotencyKey         string                  `json:"idempotency_key"`                    // Client-generated idempotency key for safe retries. If an update fails without
 	Context                any                     `json:"context,omitempty"`
 	Ext                    any                     `json:"ext,omitempty"`
+	// NullFields is a list of Go field names (e.g. "DailyBudgetCap") to include in
+	// requests with the JSON null value. By default, fields with empty values are
+	// omitted from requests. However, any field with an empty value appearing in
+	// NullFields is sent as null, which the schemas of these fields accept. What
+	// null means is in each field's schema description where the schema gives it
+	// one (for example, "null removes it"). Only the fields in this field's adcp
+	// tag can be named: they are the ones whose schemas accept null. It is an
+	// error if a field in this list has a non-empty value, is not in the tag, or
+	// is not a field of this struct. The list is for sending: decoding does not
+	// fill it, so a received null is read as not sent. See sendfields.go.
+	NullFields []string `json:"-" adcp:"DailyBudgetCap,FrequencyCap,BudgetCapTimezone,Bidding"`
+}
+
+// MarshalJSON encodes UpdateMediaBuyRequest as encoding/json does, and adds each field that
+// NullFields lists as null. It returns an error for an entry it cannot send.
+func (s UpdateMediaBuyRequest) MarshalJSON() ([]byte, error) {
+	type noMethod UpdateMediaBuyRequest
+	return marshalSendFields[UpdateMediaBuyRequest](noMethod(s))
 }
 
 // RequestProposalsRequest — Ask a seller to create one or more indicative media-plan proposals from a brief. Provide exactly
@@ -13900,6 +13954,24 @@ type ControlMediaBuyRequest struct {
 	PushNotificationConfig *PushNotificationConfig `json:"push_notification_config,omitempty"`
 	Context                any                     `json:"context,omitempty"`
 	Ext                    any                     `json:"ext,omitempty"`
+	// NullFields is a list of Go field names (e.g. "DailyBudgetCap") to include in
+	// requests with the JSON null value. By default, fields with empty values are
+	// omitted from requests. However, any field with an empty value appearing in
+	// NullFields is sent as null, which the schemas of these fields accept. What
+	// null means is in each field's schema description where the schema gives it
+	// one (for example, "null removes it"). Only the fields in this field's adcp
+	// tag can be named: they are the ones whose schemas accept null. It is an
+	// error if a field in this list has a non-empty value, is not in the tag, or
+	// is not a field of this struct. The list is for sending: decoding does not
+	// fill it, so a received null is read as not sent. See sendfields.go.
+	NullFields []string `json:"-" adcp:"DailyBudgetCap,FrequencyCap,BudgetCapTimezone,Bidding"`
+}
+
+// MarshalJSON encodes ControlMediaBuyRequest as encoding/json does, and adds each field that
+// NullFields lists as null. It returns an error for an entry it cannot send.
+func (s ControlMediaBuyRequest) MarshalJSON() ([]byte, error) {
+	type noMethod ControlMediaBuyRequest
+	return marshalSendFields[ControlMediaBuyRequest](noMethod(s))
 }
 
 // ControlMediaBuyResponse is a discriminated union — use one of the generated variant structs.

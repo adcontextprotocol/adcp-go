@@ -16,6 +16,7 @@ import json
 import re
 import subprocess
 import sys
+import textwrap
 from pathlib import Path
 from collections import OrderedDict
 
@@ -1764,8 +1765,9 @@ INLINE_TYPE_HINTS = {
     ('ProductPurchaseInput', 'performance_standards'): '[]CanonicalPerformanceStandard',
     # control_media_buy: these request properties have a null branch, and a typed
     # Go field decodes null like omission (daily_budget_cap's schema says "null
-    # removes it"). So each stays `any` (see INTENTIONAL_ANY_FIELDS, adcp-go#536)
-    # instead of the *float64/*string the generator would pick for a nullable type.
+    # removes it"). So each stays `any` (see INTENTIONAL_ANY_FIELDS) instead of
+    # the *float64/*string the generator would pick for a nullable type. The
+    # struct's NullFields list sends the null (adcp/v3/sendfields.go).
     ('ControlMediaBuyRequest', 'daily_budget_cap'): 'any',
     ('ControlMediaBuyRequest', 'budget_cap_timezone'): 'any',
     ('PackageControl', 'budget'): 'any',
@@ -2196,21 +2198,21 @@ INTENTIONAL_ANY_FIELDS = {
     ('CommittedMediaBuy', 'warnings'): 'core/warning.json is open (additionalProperties: true) and its free-form details has no reviewed Go type; CreateMediaBuySuccess.warnings stays []any for the same reason, so the two move together',
     ('BuyProductsRequest', 'budget_allocation'): 'core/canonical-budget-allocation.json is a discriminated oneOf (fixed, seller_optimized) whose seller_optimized branch references core/canonical-optimization-goal.json, which is not generated',
     ('BuyProductsRequest', 'bidding'): 'core/bidding-policy.json is not generated: cost_per and roas are inline objects with no Go type yet; CreateMediaBuyRequest.bidding stays any too',
-    ('ControlMediaBuyRequest', 'daily_budget_cap'): 'type is [number, null] and null removes the cap; a typed field decodes null like omission, so it stays dynamic until adcp-go#536 settles the three-state encoding',
-    ('ControlMediaBuyRequest', 'budget_cap_timezone'): 'type is [string, null] and null restores the default timezone; a typed field decodes null like omission, so it stays dynamic until adcp-go#536 settles the three-state encoding',
-    ('ControlMediaBuyRequest', 'frequency_cap'): 'anyOf core/media-buy-frequency-cap.json or null, and null removes the cap; left dynamic until adcp-go#536 settles the three-state encoding',
-    ('ControlMediaBuyRequest', 'bidding'): 'anyOf core/bidding-policy.json or null; left dynamic until adcp-go#536 settles the three-state encoding (core/bidding-policy.json is not generated either)',
+    ('ControlMediaBuyRequest', 'daily_budget_cap'): 'type is [number, null] and null removes the cap; a typed field decodes null like omission, so it stays dynamic and the NullFields list of the struct sends the null',
+    ('ControlMediaBuyRequest', 'budget_cap_timezone'): 'type is [string, null] and null restores the default timezone; a typed field decodes null like omission, so it stays dynamic and the NullFields list of the struct sends the null',
+    ('ControlMediaBuyRequest', 'frequency_cap'): 'anyOf core/media-buy-frequency-cap.json or null, and null removes the cap; left dynamic; the NullFields list of the struct sends the null',
+    ('ControlMediaBuyRequest', 'bidding'): 'anyOf core/bidding-policy.json or null; left dynamic; the NullFields list of the struct sends the null (core/bidding-policy.json is not generated either)',
     ('ControlMediaBuyRequest', 'budget_allocation'): 'core/canonical-budget-allocation.json is a discriminated oneOf (fixed, seller_optimized) whose seller_optimized branch references core/canonical-optimization-goal.json, which is not generated',
-    ('PackageControl', 'budget'): 'type is [number, null]; the schema does not say what null means here (daily_budget_cap says null removes it), and a typed field decodes null like omission, so it stays dynamic until adcp-go#536 settles the three-state encoding',
-    ('PackageControl', 'daily_budget_cap'): 'type is [number, null] and null removes the cap; a typed field decodes null like omission, so it stays dynamic until adcp-go#536 settles the three-state encoding',
-    ('PackageControl', 'min_spend_target'): 'type is [number, null]; the schema does not say what null means here (daily_budget_cap says null removes it), and a typed field decodes null like omission, so it stays dynamic until adcp-go#536 settles the three-state encoding',
-    ('PackageControl', 'bidding'): 'anyOf core/bidding-policy.json or null; left dynamic until adcp-go#536 settles the three-state encoding (core/bidding-policy.json is not generated either)',
-    ('PackageControl', 'targeting_overlay'): 'core/targeting-input.json three-state (omit/value/null-clear) encoding is being decided in adcp-go#536; left dynamic pending that design',
+    ('PackageControl', 'budget'): 'type is [number, null]; the schema does not say what null means here (daily_budget_cap says null removes it), and a typed field decodes null like omission, so it stays dynamic and the NullFields list of the struct sends the null',
+    ('PackageControl', 'daily_budget_cap'): 'type is [number, null] and null removes the cap; a typed field decodes null like omission, so it stays dynamic and the NullFields list of the struct sends the null',
+    ('PackageControl', 'min_spend_target'): 'type is [number, null]; the schema does not say what null means here (daily_budget_cap says null removes it), and a typed field decodes null like omission, so it stays dynamic and the NullFields list of the struct sends the null',
+    ('PackageControl', 'bidding'): 'anyOf core/bidding-policy.json or null; left dynamic; the NullFields list of the struct sends the null (core/bidding-policy.json is not generated either)',
+    ('PackageControl', 'targeting_overlay'): 'core/targeting-input.json three-state (omit/value/null-clear) encoding has no typed Go field yet; left dynamic, and ClearField sends the null',
     ('PackageControl', 'optimization_goals'): 'core/canonical-optimization-goal.json is a discriminated oneOf whose target, target_frequency and event_sources are inline objects with no Go type yet',
     ('ControlApplied', 'warnings'): 'core/warning.json is open (additionalProperties: true) and its free-form details has no reviewed Go type; CreateMediaBuySuccess.warnings stays []any for the same reason, so the two move together',
     ('ProductPurchaseInput', 'pricing'): 'core/canonical-pricing-option.json is not generated: its free-form parameters object has no reviewed Go type',
     ('ProductPurchaseInput', 'bidding'): 'core/bidding-policy.json is not generated: cost_per and roas are inline objects with no Go type yet; PackageInput.bidding stays any too',
-    ('ProductPurchaseInput', 'targeting_overlay'): 'core/targeting-input.json three-state (omit/value/null-clear) encoding is being decided in adcp-go#536; left dynamic pending that design',
+    ('ProductPurchaseInput', 'targeting_overlay'): 'core/targeting-input.json three-state (omit/value/null-clear) encoding has no typed Go field yet; left dynamic, and ClearField sends the null',
     ('ProductPurchaseInput', 'optimization_goals'): 'core/canonical-optimization-goal.json is a discriminated oneOf whose target, target_frequency and event_sources are inline objects with no Go type yet',
     ('ProductAudienceEvidenceRequirements', 'accepted_attestation_issuers'): 'accepted_attestation_issuers items are a discriminated oneOf (brand/agent/origin) with no Go union type yet',
     ('CanonicalMediaBuyFeatures', 'bidding_policy'): 'core/bidding-policy-capability.json is not generated: its scope_capability/policy_profile shapes are local definitions whose supported_combinations items are a oneOf with no Go type yet',
@@ -2248,8 +2250,8 @@ INTENTIONAL_ANY_FIELDS = {
     # replacement value. Tracked as its own slice in adcp-go#536 (three-state
     # HasRequiredValue sentinel encoding needs explicit maintainer sign-off before
     # implementation) — left dynamic here rather than pre-empting that design call.
-    ('PackageInput', 'targeting_overlay'): 'core/targeting-input.json three-state (omit/value/null-clear) encoding is being decided in adcp-go#536; left dynamic pending that design',
-    ('PackageUpdate', 'targeting_overlay'): 'core/targeting-input.json three-state (omit/value/null-clear) encoding is being decided in adcp-go#536; left dynamic pending that design',
+    ('PackageInput', 'targeting_overlay'): 'core/targeting-input.json three-state (omit/value/null-clear) encoding has no typed Go field yet; left dynamic, and ClearField sends the null',
+    ('PackageUpdate', 'targeting_overlay'): 'core/targeting-input.json three-state (omit/value/null-clear) encoding has no typed Go field yet; left dynamic, and ClearField sends the null',
     # rc.3 shared MediaBuy-level frequency_cap (adcp#7449): tracked as its own
     # slice in adcp-go#536 (typed request/response, capability readback,
     # discovery filter) — left dynamic here rather than pre-empting that work.
@@ -2991,6 +2993,7 @@ def is_enum_ref(ref):
 
 _WILL_GENERATE_CACHE = None
 _AUTO_REF_SCHEMA_CACHE = None
+_REQUEST_REACH_CACHE = None  # (key, (requested, answered)); see request_reach
 
 def _reset_will_generate_cache():
     """Clear the cache so the next `_will_generate_set()` call rebuilds from
@@ -3488,6 +3491,221 @@ def contains_dynamic_any(go_type):
     return is_any_type(go_type) or 'AdcpError' in go_type
 
 
+# --- Request fields that accept null: NullFields -----------------------------
+#
+# A request property with a null branch (`type: [.., "null"]`, a null
+# anyOf/oneOf branch, a null enum value or const) means three things on the wire:
+# omitted (keep what is stored), null (what the field's schema says: remove it,
+# restore a default, or clear it) and a value (replace it). A pointer or `any`
+# field cannot send the second state without a sentinel, and decoding turns it
+# back into omission. A struct that only requests reach gets a `NullFields
+# []string` list for these properties (see adcp/v3/sendfields.go): the generator
+# emits the list and a MarshalJSON, and the field's Go type does not change.
+# The list is for sending only; decoding does not fill it. A struct that a
+# response or webhook also reaches is left alone, since its fields decode
+# responses, where a pointer is the right shape.
+
+def _is_null_schema(schema):
+    """True for a schema that only allows null."""
+    return isinstance(schema, dict) and (
+        schema.get('type') == 'null'
+        or ('const' in schema and schema['const'] is None)
+    )
+
+
+def schema_has_null_branch(prop, _seen=None):
+    """True when `prop` accepts null, after $ref resolution: `type` lists
+    "null", an anyOf/oneOf branch is (or itself accepts) null, or `enum` or
+    `const` allows null. Only the property's own shape counts, not the
+    properties of an object it describes."""
+    if not isinstance(prop, dict):
+        return False
+    seen = set() if _seen is None else _seen
+    ref = prop.get('$ref')
+    if isinstance(ref, str):
+        if ref in seen:
+            return False
+        seen.add(ref)
+        if schema_has_null_branch(resolve_ref_schema(ref), seen):
+            return True
+    typ = prop.get('type')
+    if isinstance(typ, list) and 'null' in typ:
+        return True
+    if 'const' in prop and prop['const'] is None:
+        return True
+    enum = prop.get('enum')
+    if isinstance(enum, list) and None in enum:
+        return True
+    for key in ('anyOf', 'oneOf'):
+        branches = prop.get(key)
+        if not isinstance(branches, list):
+            continue
+        for branch in branches:
+            if _is_null_schema(branch) or schema_has_null_branch(branch, seen):
+                return True
+    all_of = prop.get('allOf')
+    if isinstance(all_of, list) and len(all_of) == 1:
+        return schema_has_null_branch(all_of[0], seen)
+    return False
+
+
+def _iter_all_refs(node):
+    """Yield every $ref under `node`, whatever its position. $defs and
+    definitions are not entered: a $ref that names one brings it in."""
+    if isinstance(node, dict):
+        ref = node.get('$ref')
+        if isinstance(ref, str):
+            yield ref
+        for key, value in node.items():
+            if key in ('$defs', 'definitions'):
+                continue
+            yield from _iter_all_refs(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _iter_all_refs(item)
+
+
+def _normalize_spec(path, pointer=''):
+    return f'{path}#{pointer}' if pointer else path
+
+
+def _spec_is_covered(visited, spec):
+    """True when `spec` is a node of the schema, or inside a node, in `visited`."""
+    path, _, pointer = spec.partition('#')
+    if path in visited:
+        return True
+    if not pointer:
+        return False
+    parts = pointer.split('/')
+    return any(
+        _normalize_spec(path, '/'.join(parts[:i])) in visited
+        for i in range(2, len(parts) + 1)
+    )
+
+
+def _reachable_specs(root_specs):
+    """Schema nodes (`path.json` or `path.json#/pointer`) reachable by $ref
+    from `root_specs`, the roots included. Each node is walked whole, through
+    every union branch."""
+    visited = set()
+    queue = list(root_specs)
+    while queue:
+        spec = queue.pop()
+        if spec in visited:
+            continue
+        visited.add(spec)
+        try:
+            node = load_schema_spec(spec)
+        except SCHEMA_RESOLUTION_ERRORS:
+            continue
+        path = spec.split('#', 1)[0]
+        for ref in _iter_all_refs(node):
+            fragment = ref.partition('#')[2]
+            if ref.startswith('#'):
+                target_path = path
+            else:
+                target_path = ref_to_schema_path(ref)
+            if not target_path:
+                continue
+            queue.append(_normalize_spec(target_path, fragment))
+    return visited
+
+
+def _specs_by_struct_name():
+    """Every schema node each Go struct name is derived from, hand-written
+    structs included. A name can have several: an alias that merges two
+    schemas, or an inline type reused for sibling pointers."""
+    specs = {}
+
+    def add(name, spec):
+        specs.setdefault(name, set()).add(spec)
+
+    # Union variants of a tool response are not listed: nothing requests them.
+    for rel in (
+        CORE_SCHEMAS + SUPPORT_SCHEMAS + list(auto_ref_schema_paths())
+        + TOOL_SCHEMAS + WEBHOOK_SCHEMAS
+    ):
+        add(_schema_type_name(rel), rel)
+    for name, spec in INLINE_SCHEMA_TYPES.items():
+        add(name, spec)
+    for name, spec in HAND_WRITTEN_SCHEMA_SPECS.items():
+        add(name, spec)
+    for table in (HAND_WRITTEN_INLINE_SCHEMA_SPECS, SHARED_INLINE_OVERRIDES):
+        for name, pointers in table.items():
+            for spec in pointers:
+                add(name, spec)
+    return specs
+
+
+def _struct_names_reached(root_specs, specs_by_name):
+    """Go struct names whose schema a walk from `root_specs` reaches. A struct
+    that INLINE_TYPE_HINTS names for a field of a reached struct is reached
+    too: the hint reuses a Go type that its own schema pointer does not show."""
+    roots = set(root_specs)
+    while True:
+        visited = _reachable_specs(roots)
+        names = {
+            name for name, specs in specs_by_name.items()
+            if any(_spec_is_covered(visited, spec) for spec in specs)
+        }
+        added = False
+        for (type_name, _), hint in INLINE_TYPE_HINTS.items():
+            if type_name not in names:
+                continue
+            for ident in re.findall(r'[A-Za-z_]\w*', hint):
+                if ident in specs_by_name and ident not in names:
+                    names.add(ident)
+                    new_roots = specs_by_name[ident] - roots
+                    if new_roots:
+                        roots |= new_roots
+                        added = True
+        if not added:
+            return names
+
+
+def _request_reach_key():
+    """Everything request_reach() reads. The reach is expensive (it walks every
+    schema the tools reach) and the tables do not change while a run generates,
+    so it is kept until one of them does."""
+    return (
+        schema_exists, load_schema, ref_to_schema_path, resolve_ref_schema,
+        repr((
+            CORE_SCHEMAS, SUPPORT_SCHEMAS, TOOL_SCHEMAS, WEBHOOK_SCHEMAS,
+            INLINE_SCHEMA_TYPES, sorted(KNOWN_TYPES), INLINE_TYPE_HINTS,
+            REF_ALIASES, HAND_WRITTEN_SCHEMA_SPECS, HAND_WRITTEN_INLINE_SCHEMA_SPECS,
+            SHARED_INLINE_OVERRIDES, UNION_SCHEMA_TYPES,
+        )),
+    )
+
+
+def request_reach():
+    """(requested, answered): the Go struct names a `*-request.json` tool
+    schema reaches, and the names a tool response or webhook schema reaches."""
+    global _REQUEST_REACH_CACHE
+    key = _request_reach_key()
+    if _REQUEST_REACH_CACHE is not None and _REQUEST_REACH_CACHE[0] == key:
+        return _REQUEST_REACH_CACHE[1]
+    existing = [rel for rel in TOOL_SCHEMAS if schema_exists(rel)]
+    request_roots = [rel for rel in existing if Path(rel).stem.endswith('-request')]
+    response_roots = [rel for rel in existing if Path(rel).stem.endswith('-response')]
+    response_roots += [rel for rel in WEBHOOK_SCHEMAS if schema_exists(rel)]
+    specs_by_name = _specs_by_struct_name()
+    reach = (
+        frozenset(_struct_names_reached(request_roots, specs_by_name)),
+        frozenset(_struct_names_reached(response_roots, specs_by_name)),
+    )
+    _REQUEST_REACH_CACHE = (key, reach)
+    return reach
+
+
+def request_only_struct_names():
+    """Go struct names that a `*-request.json` tool schema reaches and no
+    tool response or webhook schema reaches. Only these get a NullFields list."""
+    requested, answered = request_reach()
+    return requested - answered
+
+
+
 def should_pointer_optional_type(go_type):
     """True when an optional zero-value field needs a pointer to omit cleanly."""
     if go_type.startswith('*') or go_type.startswith('[]') or go_type.startswith('map['):
@@ -3563,6 +3781,56 @@ def field_go_type_info(type_name, json_name, prop, required_set):
         go_type = f'*{go_type}'
     return go_type, reason
 
+def accepts_null_field(type_name, json_name, prop, required_set, go_type):
+    """True when the struct gets `json_name` in its NullFields list: the property
+    is optional, its schema accepts null, the struct is one that only requests
+    reach, and the field is not already a three-state type."""
+    return (
+        json_name not in required_set
+        and not go_type.startswith('Optional[')
+        and schema_has_null_branch(prop)
+        and type_name in request_only_struct_names()
+    )
+
+
+def _doc_comment(text, indent='\t'):
+    return '\n'.join(
+        f'{indent}// {line}'
+        for line in textwrap.wrap(text, width=76, break_long_words=False, break_on_hyphens=False)
+    )
+
+
+def null_fields_declaration(go_names):
+    """The NullFields field, with its doc comment, of a generated struct. Its
+    `adcp` tag names the fields the list accepts (adcp/v3/sendfields.go reads it)."""
+    doc = (
+        f'NullFields is a list of Go field names (e.g. "{go_names[0]}") to include in '
+        'requests with the JSON null value. By default, fields with empty values are '
+        'omitted from requests. However, any field with an empty value appearing in '
+        'NullFields is sent as null, which the schemas of these fields accept. What null '
+        'means is in each field\'s schema description where the schema gives it one '
+        '(for example, "null removes it"). Only the fields in this field\'s adcp tag '
+        'can be named: they are the ones whose schemas accept null. '
+        'It is an error if a field in this list has a non-empty value, is not in the '
+        'tag, or is not a field of this struct. The list is for sending: decoding does '
+        'not fill it, so a received null is read as not sent. See sendfields.go.'
+    )
+    return f'{_doc_comment(doc)}\n\tNullFields []string `json:"-" adcp:"{",".join(go_names)}"`'
+
+
+def send_fields_methods(name):
+    """MarshalJSON of a struct that carries NullFields. It is encode-only: no
+    UnmarshalJSON, so decoding is what encoding/json does for the plain struct."""
+    return (
+        f'// MarshalJSON encodes {name} as encoding/json does, and adds each field that\n'
+        '// NullFields lists as null. It returns an error for an entry it cannot send.\n'
+        f'func (s {name}) MarshalJSON() ([]byte, error) {{\n'
+        f'\ttype noMethod {name}\n'
+        f'\treturn marshalSendFields[{name}](noMethod(s))\n'
+        '}\n'
+    )
+
+
 def schema_to_struct(name, schema):
     """Convert a JSON schema to a Go struct definition string."""
     props = schema_properties(schema)
@@ -3572,6 +3840,7 @@ def schema_to_struct(name, schema):
     flat_conditional = flat_union_conditional_fields(flat) if flat else []
 
     fields = []
+    null_names = []
     for json_name, prop in props.items():
         if not isinstance(prop, dict):
             continue
@@ -3580,6 +3849,8 @@ def schema_to_struct(name, schema):
 
         go_type, _ = field_go_type_info(name, json_name, prop, required_set)
         is_required = json_name in required_set
+        if accepts_null_field(name, json_name, prop, required_set, go_type):
+            null_names.append(go_name)
 
         omit = 'omitempty' if not is_required else ''
         if flat and json_name in flat_conditional and go_type.startswith(('[]', 'map[')):
@@ -3609,12 +3880,18 @@ def schema_to_struct(name, schema):
                 )
         fields.append(f'\t{go_name} {go_type} {tag}{comment}')
 
+    if null_names:
+        fields.append(null_fields_declaration(null_names))
+
     desc = safe_comment(
         INLINE_SCHEMA_DESCRIPTIONS.get(name, '') or schema.get('description', ''),
         100,
     )
     doc = f'// {name} — {desc}\n' if desc else ''
-    return f'{doc}type {name} struct {{\n' + '\n'.join(fields) + '\n}\n'
+    out = f'{doc}type {name} struct {{\n' + '\n'.join(fields) + '\n}\n'
+    if null_names:
+        out += '\n' + send_fields_methods(name)
+    return out
 
 def _flat_union_presence(name, json_name, go_type, enum_types):
     """Go test for "this field was sent" on a flat union struct, as
