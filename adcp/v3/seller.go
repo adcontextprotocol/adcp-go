@@ -69,6 +69,12 @@ func Register(server *mcp.Server, cfg Config) {
 	if cfg.Idempotency != nil && cfg.Idempotency.TTL() != cfg.IdempotencyReplayTTL {
 		panic(fmt.Sprintf("adcp.Register: Config.Idempotency TTL (%s) must equal IdempotencyReplayTTL (%s) — capabilities would advertise the wrong replay window", cfg.Idempotency.TTL(), cfg.IdempotencyReplayTTL))
 	}
+	// A middleware added later wraps the ones added before it, so the field
+	// refusal goes first to run after the principal check: an anonymous caller
+	// learns nothing about the request guard.
+	if cfg.RefuseNewerFields {
+		server.AddReceivingMiddleware(refuseNewerFields(caps.ADCP.SupportedVersions))
+	}
 	if cfg.RequirePrincipal {
 		server.AddReceivingMiddleware(requirePrincipal)
 	}
@@ -568,6 +574,19 @@ type Config struct {
 	// When true, declared media_buy and signals capability blocks advertise
 	// anonymous_discovery: false, and an explicit true panics at Register.
 	RequirePrincipal bool
+
+	// RefuseNewerFields makes a tool call fail with UNSUPPORTED_FEATURE
+	// (recovery: correctable) when the release it negotiates is below 3.3 and
+	// the request carries a field that AdCP 3.3 adds and that a 3.2 seller
+	// cannot ignore without committing to something else: targeting, filters,
+	// constraints, webhook contracts, identities (class FieldRefused of
+	// CheckRequestForVersion). The release is the one NegotiateADCPVersion
+	// picks from the request's adcp_version or adcp_major_version and the
+	// agent's supported_versions, so an agent that lists 3.3 is not affected.
+	// Fields that only ask for extra response data are not refused. Off by
+	// default: without it the handler receives every 3.3 field the request
+	// carries, whatever release the request negotiated, as it always has.
+	RefuseNewerFields bool
 
 	// --- Media buy ---
 	SyncAccounts    func(ctx context.Context, req *SyncAccountsRequest) ([]AccountResult, error)

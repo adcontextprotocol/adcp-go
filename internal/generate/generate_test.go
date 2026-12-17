@@ -222,3 +222,45 @@ func TestLoadWithoutOverlay(t *testing.T) {
 	assert.NotEmpty(t, ir.Enums, "expected enums when loading without overlay")
 	assert.NotEmpty(t, ir.Structs, "expected structs when loading without overlay")
 }
+
+// The merged version envelope reaches a response either through a direct
+// allOf $ref (AdCP 3.2) or through core/protocol-envelope.json, which composes
+// it (AdCP 3.3). Both must yield the same fields.
+func TestMergeRefsFollowAllOfChain(t *testing.T) {
+	write := func(dir, name, body string) {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644))
+	}
+	const base = "https://adcontextprotocol.org/schemas/9.9.9/"
+	versionEnv := `{"$id":"` + base + `core/version-envelope.json","type":"object","properties":{"adcp_version":{"type":"string"},"adcp_major_version":{"type":"integer"}}}`
+	protocolEnv := `{"$id":"` + base + `core/protocol-envelope.json","type":"object","allOf":[{"$ref":"` + base + `core/version-envelope.json"}],"properties":{"status":{"type":"string"}},"required":["status"]}`
+
+	cases := map[string]string{
+		"direct": `[{"$ref":"` + base + `core/version-envelope.json"}]`,
+		"chain":  `[{"$ref":"` + base + `core/protocol-envelope.json"}]`,
+	}
+	for name, allOf := range cases {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			mergeDir := filepath.Join(dir, "core")
+			schemaDir := filepath.Join(dir, "tmp")
+			require.NoError(t, os.Mkdir(mergeDir, 0o755))
+			require.NoError(t, os.Mkdir(schemaDir, 0o755))
+			write(mergeDir, "version-envelope.json", versionEnv)
+			write(mergeDir, "protocol-envelope.json", protocolEnv)
+			write(schemaDir, "thing.json", `{"$id":"`+base+`tmp/thing.json","title":"Thing","type":"object","allOf":`+allOf+`,"properties":{"id":{"type":"string"}},"required":["id"]}`)
+			overlay := filepath.Join(dir, "overlay.json")
+			write(dir, "overlay.json", `{"merge_refs":["/schemas/latest/core/version-envelope.json"]}`)
+
+			ir, err := LoadSchemas(schemaDir, "", mergeDir, overlay)
+			require.NoError(t, err)
+			require.Len(t, ir.Structs, 1)
+			var names []string
+			for _, f := range ir.Structs[0].Fields {
+				names = append(names, f.JSONName)
+			}
+			// Only the whitelisted envelope is merged: its fields come first and
+			// the protocol envelope's own status is neither added nor required.
+			assert.Equal(t, []string{"adcp_version", "adcp_major_version", "id"}, names)
+		})
+	}
+}

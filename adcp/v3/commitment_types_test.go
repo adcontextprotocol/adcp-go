@@ -12,7 +12,7 @@ import (
 // accept_proposal and buy_products are both answered by the media buy
 // commitment union (media-buy/media-buy-commitment-response.json, behind an
 // allOf/$ref in each tool's response schema). Every fixture validates against
-// its AdCP 3.2.2 schema, and decoding it into the generated type and encoding
+// its schema in the pinned bundle, and decoding it into the generated type and encoding
 // it back must reproduce it exactly, so a dropped or renamed field fails the
 // test. The fixtures carry an explicit zero or false wherever one is valid.
 

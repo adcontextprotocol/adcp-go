@@ -148,7 +148,7 @@ EXEMPT = set(EXEMPT_NO_SCHEMA) | set(EXEMPT_UNPAIRED)
 # fields appear, are renamed or leave. KNOWN_SCHEMA_GAPS_BUNDLE records which
 # one; lint fails when schemas/VERSION differs, so the upgrade's PR re-reads each
 # entry against the new bundle and records the new version here.
-KNOWN_SCHEMA_GAPS_BUNDLE = '3.2.2'
+KNOWN_SCHEMA_GAPS_BUNDLE = '3.3.5'
 
 
 def _owned(ref, *fields):
@@ -157,6 +157,26 @@ def _owned(ref, *fields):
 
 
 KNOWN_SCHEMA_GAPS = {
+    # AdCP 3.3 fields on hand-written capability, history and plan types whose
+    # value is an inline object (or a list of them) with no Go type yet.
+    'ADCPVersion': {
+        'missing_in_go': _owned(GENERATED_TYPES, 'implementation'),
+    },
+    'AccountCapabilities': {
+        'missing_in_go': _owned(GENERATED_TYPES, 'requests'),
+    },
+    'CreativeCapabilities': {
+        'missing_in_go': _owned(GENERATED_TYPES, 'assignment_operations', 'live_updates'),
+    },
+    'MediaBuyCapabilities': {
+        'missing_in_go': _owned(GENERATED_TYPES, 'open_opportunities'),
+    },
+    'MediaBuyHistoryEntry': {
+        'missing_in_go': _owned(GENERATED_TYPES, 'origin'),
+    },
+    'PlanBudget': {
+        'missing_in_go': _owned(GENERATED_TYPES, 'periods'),
+    },
     'AccountInput': {
         'missing_in_go': _owned(
             GENERATED_TYPES,
@@ -286,8 +306,8 @@ KNOWN_SCHEMA_GAPS = {
             'accepted_proposal_terms_digest', 'bidding', 'budget_allocation',
             'budget_cap_timezone', 'daily_budget_cap', 'frequency_cap',
             'indicator_types_evaluated', 'indicators', 'indicators_as_of',
-            'indicators_evaluated_scope', 'name', 'pacing', 'rejection_reason',
-            'status_as_of', 'webhook_activity',
+            'flight_history', 'indicators_evaluated_scope', 'name', 'pacing',
+            'rejection_reason', 'status_as_of', 'webhook_activity',
         ),
     },
     'OptimizationGoal': {
@@ -336,10 +356,10 @@ KNOWN_SCHEMA_GAPS = {
         'missing_in_go': _owned(GENERATED_TYPES, 'data_providers', 'ext', 'max_percent'),
     },
     'SimulationResult': {
-        'missing_in_go': _owned(GENERATED_TYPES, 'context', 'ext', 'message'),
+        'missing_in_go': _owned(GENERATED_TYPES, 'context', 'ext'),
     },
     'StateTransition': {
-        'missing_in_go': _owned(GENERATED_TYPES, 'context', 'ext', 'message'),
+        'missing_in_go': _owned(GENERATED_TYPES, 'context', 'ext'),
     },
 }
 
@@ -990,6 +1010,126 @@ def validate_object_refs_not_scalar_aliases():
                 'error': gen.format_object_ref_scalar_alias_violation(violation),
             })
     return reports
+
+
+# Generated fields whose schema is a `$ref` plus properties of its own but whose
+# Go type is the bare ref, so the extra properties are dropped on decode. Each
+# entry predates AdCP 3.3 and cannot change type without breaking callers; the
+# value is the reason. A new field with this shape is an error: give the object
+# its own INLINE_SCHEMA_TYPES entry, as RefinementUnsatisfiedInstallmentChange.
+ALLOF_REF_EXTENSION_EXCEPTIONS = {
+    ('ProductFilters', 'signal_targeting'):
+        'DEPRECATED filter that adds targeting_mode to core/signal-targeting.json; '
+        'present in 3.2.2 as []SignalTargeting, whose type cannot change.',
+}
+
+
+def _ref_extension(prop):
+    """(ref, added property names) when `prop` is one $ref plus properties of its
+    own, through allOf or alongside the $ref; else None."""
+    if not isinstance(prop, dict):
+        return None
+    refs = [prop['$ref']] if isinstance(prop.get('$ref'), str) else []
+    added = dict(prop.get('properties') or {})
+    for branch in prop.get('allOf') or []:
+        if not isinstance(branch, dict):
+            continue
+        if isinstance(branch.get('$ref'), str):
+            refs.append(branch['$ref'])
+        added.update(branch.get('properties') or {})
+    if len(refs) != 1 or not added:
+        return None
+    return refs[0], added
+
+
+def validate_allof_ref_extensions():
+    """Report fields typed as a bare `$ref` whose schema adds properties to it."""
+    reports = []
+    for entry in gen.generated_schema_entries():
+        if entry.get('kind') != 'struct':
+            continue
+        schema = entry['schema_obj']
+        required = gen.schema_required_names(schema)
+        for json_name, prop in gen.schema_properties(schema).items():
+            if not isinstance(prop, dict) or (entry['name'], json_name) in ALLOF_REF_EXTENSION_EXCEPTIONS:
+                continue
+            if (entry['name'], json_name) in gen.INLINE_TYPE_HINTS:
+                continue
+            for target in (prop, prop.get('items')):
+                found = _ref_extension(target)
+                if not found:
+                    continue
+                ref, added = found
+                base = gen.resolve_ref_schema(ref)
+                if not isinstance(base, dict):
+                    continue
+                extra = sorted(set(added) - set(gen.schema_properties(base)))
+                if not extra:
+                    continue
+                ref_name = gen.ref_to_go_name(ref)
+                ref_name = gen.REF_ALIASES.get(ref_name, ref_name)
+                go_type, _ = gen.field_go_type_info(entry['name'], json_name, prop, required)
+                if go_type.lstrip('*[]') == ref_name:
+                    reports.append({
+                        'type': entry['name'],
+                        'schema': entry.get('schema', '?'),
+                        'json': json_name,
+                        'ref': ref,
+                        'go_type': go_type,
+                        'dropped': extra,
+                    })
+    return reports
+
+
+ROUND_TRIP_CASES = SCRIPT_DIR.parent / 'testdata' / 'roundtrip' / 'cases.json'
+
+
+def validate_round_trip_cases(cases_path=None):
+    """Report where testdata/roundtrip/cases.json no longer covers the bundle.
+
+    round_trip_test.go decodes and encodes every payload in it; a generated
+    struct or property with no payload (and no recorded reason) is never
+    compared. roundtrip_fixtures.py rewrites the file."""
+    path = Path(cases_path) if cases_path else ROUND_TRIP_CASES
+    if not path.exists():
+        return [f'{path} is missing; run roundtrip_fixtures.py']
+    data = json.loads(path.read_text())
+    errors = []
+    version = (SCRIPT_DIR / 'VERSION').read_text().strip()
+    if data.get('bundle') != version:
+        errors.append(f'cases are for bundle {data.get("bundle")}, the pin is {version}')
+    types = data.get('types', {})
+    seen = set()
+    for entry in gen.generated_schema_entries():
+        if entry.get('kind') != 'struct':
+            continue
+        name = entry['name']
+        seen.add(name)
+        found = types.get(name)
+        if found is None:
+            errors.append(f'{name} has no cases')
+            continue
+        if found.get('schema') != entry['schema']:
+            errors.append(f'{name}: cases are for {found.get("schema")}, the type comes from {entry["schema"]}')
+        props = list(gen.schema_properties(entry['schema_obj']))
+        props += [p for p in gen.ENVELOPE_FIELDS.get(name, ()) if p not in props]
+        covered = {p for case in found.get('cases', []) for p in case.get('payload', {})}
+        unreachable = found.get('unreachable', {})
+        for prop in props:
+            if prop not in covered and prop not in unreachable:
+                errors.append(f'{name}.{prop} is in no payload and has no recorded reason')
+        for prop, reason in unreachable.items():
+            if prop in covered:
+                errors.append(f'{name}.{prop} is covered and also listed as unreachable')
+            elif prop not in props:
+                errors.append(f'{name}.{prop} is listed as unreachable but is not a property')
+            elif not reason:
+                errors.append(f'{name}.{prop} is unreachable without a reason')
+        for prop in covered - set(props):
+            errors.append(f'{name}.{prop} is covered but is not a property of the type')
+    for name in sorted(set(types) - seen):
+        errors.append(f'{name} has cases but is no longer a generated struct')
+    return errors
 
 
 def validate_union_schema_specs():
@@ -1696,6 +1836,8 @@ def main():
     union_schema_errors = validate_union_schema_specs()
     required_undeclared_errors = validate_required_properties_declared()
     object_ref_alias_errors = validate_object_refs_not_scalar_aliases()
+    allof_extension_errors = validate_allof_ref_extensions()
+    round_trip_errors = validate_round_trip_cases()
     custom_wire_field_errors = validate_custom_wire_fields(
         go_structs,
         custom_json_methods,
@@ -1761,6 +1903,8 @@ def main():
             'union_schema_errors': union_schema_errors,
             'required_undeclared_errors': required_undeclared_errors,
             'object_ref_alias_errors': object_ref_alias_errors,
+            'allof_extension_errors': allof_extension_errors,
+            'round_trip_errors': round_trip_errors,
             'custom_wire_field_errors': custom_wire_field_errors,
             'optional_bool_pointer': optional_bool_reports,
             'optional_numeric_pointer': optional_numeric_reports,
@@ -1780,6 +1924,31 @@ def main():
                 print(f'  {r["type"]}  ({r.get("schema", "?")})')
                 print(f'    error:      {r["error"]}')
                 print(f'    undeclared: {", ".join(r["undeclared"])}')
+            print()
+        if allof_extension_errors:
+            print(
+                'Fields typed as a bare $ref whose schema adds properties, in '
+                f'{len(allof_extension_errors)} field(s):'
+            )
+            for r in allof_extension_errors:
+                print()
+                print(f'  {r["type"]}.{r["json"]}  ({r.get("schema", "?")})')
+                print(f'    ref:     {r["ref"]}')
+                print(f'    Go type: {r["go_type"]} (drops {", ".join(r["dropped"])})')
+                print(
+                    '    fix:     add an INLINE_SCHEMA_TYPES entry for the extended object '
+                    'and an INLINE_TYPE_HINTS entry for the field'
+                )
+            print()
+        if round_trip_errors:
+            print(
+                'testdata/roundtrip/cases.json does not cover the bundle '
+                f'({len(round_trip_errors)} problem(s); run roundtrip_fixtures.py):'
+            )
+            for r in round_trip_errors[:40]:
+                print(f'  {r}')
+            if len(round_trip_errors) > 40:
+                print(f'  ... and {len(round_trip_errors) - 40} more')
             print()
         if object_ref_alias_errors:
             print(
@@ -1993,6 +2162,8 @@ def main():
         or bool(union_schema_errors)
         or bool(required_undeclared_errors)
         or bool(object_ref_alias_errors)
+        or bool(allof_extension_errors)
+        or bool(round_trip_errors)
         or bool(custom_wire_field_errors)
         or bool(optional_bool_reports)
         or bool(reports)

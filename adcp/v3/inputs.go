@@ -315,14 +315,16 @@ type CatalogInput struct {
 // EventSourceInput is a single event source.
 type EventSourceInput struct {
 	EventSourceID string `json:"event_source_id"`
+	Archived      *bool  `json:"archived,omitempty"`
 }
 
 // DestinationInput is a single destination in an activate_signal request.
 type DestinationInput struct {
-	Type     string `json:"type"`
-	Platform string `json:"platform,omitempty"`
-	AgentURL string `json:"agent_url,omitempty"`
-	Account  string `json:"account,omitempty"`
+	Type           string                     `json:"type"`
+	Platform       string                     `json:"platform,omitempty"`
+	AgentURL       string                     `json:"agent_url,omitempty"`
+	Account        string                     `json:"account,omitempty"`
+	DeliveryMethod *DestinationDeliveryMethod `json:"delivery_method,omitempty"`
 }
 
 // SignalFilters contains optional filters for get_signals.

@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -360,4 +361,93 @@ func TestMiddlewareObserveOnlyStillHardRejectsMalformedPair(t *testing.T) {
 	rec := h.last()
 	assert.Equal(t, slog.LevelWarn, rec.Level, "malformed-pair rejection logs at the normal WARN level, not INFO")
 	assert.Equal(t, "false", recordAttr(rec, "observe_only"))
+}
+
+// canonicalizationProfiles are the three profiles a canonicalization failure is
+// judged under, with the wire code each reports for it.
+var canonicalizationProfiles = []struct {
+	name     string
+	profile  Profile
+	wireCode string
+}{
+	{"default", ProfileRequestSigning, "request_target_uri_malformed"},
+	{"rfc8941", ProfileRequestSigningRC, "request_target_uri_malformed"},
+	// The webhook-signing error table has no target-uri code.
+	{"webhook", ProfileWebhookSigning, "webhook_signature_header_malformed"},
+}
+
+// runCanonicalizationCase signs a request, breaks it with mutate after signing,
+// and sends it through the middleware under each profile with and without
+// ObserveOnly. passesObserved names the profiles that pass through under
+// ObserveOnly; every other combination is a 401 with the profile's wire code.
+func runCanonicalizationCase(t *testing.T, mutate func(*http.Request), passesObserved map[string]bool) {
+	t.Helper()
+	for _, p := range canonicalizationProfiles {
+		for _, observe := range []bool{true, false} {
+			name := p.name + "/enforce"
+			if observe {
+				name = p.name + "/observe"
+			}
+			t.Run(name, func(t *testing.T) {
+				signer, resolver := newObserveOnlyTestPair(t, "canon-kid")
+				signer.opts.Profile = p.profile
+				req, err := http.NewRequest("POST", "https://seller.example.com/adcp/create_media_buy", strings.NewReader(`{"a":1}`))
+				require.NoError(t, err)
+				require.NoError(t, signer.SignRequest(req, SignOptions{CoverContentDigest: true}))
+				mutate(req)
+
+				called := false
+				mw := Middleware(MiddlewareOptions{
+					Resolver:          resolver,
+					Replay:            NewMemoryReplayStore(0),
+					OperationResolver: func(r *http.Request) string { return "create_media_buy" },
+					ObserveOnly:       observe,
+					Profile:           p.profile,
+				})
+				rec := httptest.NewRecorder()
+				mw(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { called = true })).ServeHTTP(rec, req)
+
+				if observe && passesObserved[p.name] {
+					assert.True(t, called, "must pass through under ObserveOnly")
+					assert.Equal(t, http.StatusOK, rec.Code)
+					return
+				}
+				assert.False(t, called, "must not reach the handler")
+				assert.Equal(t, http.StatusUnauthorized, rec.Code)
+				assert.Equal(t, `Signature error="`+p.wireCode+`"`, rec.Header().Get("WWW-Authenticate"))
+			})
+		}
+	}
+}
+
+// TestMiddlewareObserveOnlyRejectsUncanonicalizableURL pins that a request URL
+// @target-uri canonicalization refuses is still rejected under ObserveOnly on
+// the default (3.1) profile and the webhook profile, as the verifier did before
+// AdCP 3.3, and passes through under the RFC 8941 profile.
+func TestMiddlewareObserveOnlyRejectsUncanonicalizableURL(t *testing.T) {
+	runCanonicalizationCase(t, func(r *http.Request) {
+		u, err := url.Parse("https://seller.example.com/adcp/create_media_buy")
+		require.NoError(t, err)
+		u.Host = "b\u00fccher.example.com"
+		r.URL = u
+		r.Host = ""
+	}, map[string]bool{"rfc8941": true})
+}
+
+// TestWireCodeTargetURIMalformedOnWebhook pins that the webhook receiver never
+// emits request_target_uri_malformed: webhook-signing's error table (the
+// webhook-signing conformance README) has no target-uri code.
+func TestWireCodeTargetURIMalformedOnWebhook(t *testing.T) {
+	e := newError(CodeTargetURIMalformed, "x")
+	assert.Equal(t, "request_target_uri_malformed", e.WireCode(ProfileRequestSigning))
+	assert.Equal(t, "webhook_signature_header_malformed", e.WireCode(ProfileWebhookSigning))
+}
+
+// TestMiddlewareObserveOnlyPassesUncanonicalizableHost pins that a Host header
+// that @target-uri canonicalization refuses passes through under ObserveOnly on
+// every profile, as it did before AdCP 3.3 (the signature then failed
+// verification), and is a 401 otherwise.
+func TestMiddlewareObserveOnlyPassesUncanonicalizableHost(t *testing.T) {
+	runCanonicalizationCase(t, func(r *http.Request) { r.Host = "::1" },
+		map[string]bool{"default": true, "rfc8941": true, "webhook": true})
 }
