@@ -88,6 +88,11 @@ jobs:
           (cd adcp/v3/schemas && python3 generate.py --round-trip-registry > ../round_trip_types_gen_test.go)
           git diff --exit-code adcp/v3/round_trip_types_gen_test.go
 
+      - name: Check adcp/v3 request version guard table is up to date
+        run: |
+          (cd adcp/v3/schemas && python3 generate.py --request-version-guard > ../request_guard_gen.go)
+          git diff --exit-code adcp/v3/request_guard_gen.go
+
       - name: Check hand-written types match schema
         working-directory: adcp/schemas
         run: python3 lint.py --strict
