@@ -5149,6 +5149,11 @@ def main(argv=None):
         help='emit the Go test file that registers every generated struct',
     )
     parser.add_argument(
+        '--request-version-guard',
+        action='store_true',
+        help='emit the Go file that lists the request fields AdCP 3.3 adds, with their classes',
+    )
+    parser.add_argument(
         '--coverage-json',
         action='store_true',
         help='emit JSON report of generated any fallbacks instead of Go code',
@@ -5165,6 +5170,26 @@ def main(argv=None):
         help='fail if generated unreviewed any fallbacks exceed N',
     )
     args = parser.parse_args(argv)
+
+    if args.request_version_guard:
+        import request_guard
+        version = (SCRIPT_DIR / 'VERSION').read_text().strip()
+        try:
+            found = request_guard.new_request_fields(
+                request_guard.Bundle(SCRIPT_DIR), TOOL_SCHEMAS, request_guard.load_baseline())
+        except ValueError as exc:
+            print(exc, file=sys.stderr)
+            return 1
+        try:
+            result = subprocess.run(
+                ['gofmt'], input=request_guard.render_go(version, TOOL_SCHEMAS, found), text=True,
+                capture_output=True, check=True,
+            )
+        except (OSError, subprocess.CalledProcessError) as exc:
+            print(f'gofmt failed while formatting the request guard table: {exc}', file=sys.stderr)
+            return 1
+        print(result.stdout, end='')
+        return 0
 
     if args.round_trip_registry:
         _reset_will_generate_cache()

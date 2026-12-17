@@ -9,8 +9,25 @@ is omitted when unset. A few existing behaviors differ, and they ship in a
 
 The module now has the AdCP 3.3 types and fields, and it still negotiates
 AdCP 3.2: `SupportedADCPVersions` and `DefaultADCPVersion` are unchanged. It
-does not advertise 3.3, but a caller can set a 3.3 field on a request, and the
-field is sent whatever version the session negotiated.
+does not advertise 3.3, but a caller can set a 3.3 field on a request. The SDK
+does not check it against the version the peer speaks: a buyer's request carries
+the field, and a seller built on `Register` decodes it and hands it to its
+handler, whatever release the request negotiated. Nothing changes by default.
+Two opt-in guards cover the fields that a 3.2 peer cannot ignore without
+committing to something else (targeting, filters, constraints, webhook
+contracts, identities; rule 4 of "What can change in a release" in AdCP's
+`docs/reference/versioning.mdx`):
+
+- `adcp.CheckRequestForVersion(req, "3.2")` returns an error wrapping
+  `adcp.ErrFieldNotInVersion` that lists each set refused field by JSON path
+  (for example `packages[].targeting_overlay.collection_lists`).
+  `adcp.DroppedFieldsForVersion(req, "3.2")` lists the set fields a 3.2 peer
+  can ignore without changing the result, such as `include_collections` or
+  `geo_value_labels`. Both return nil for 3.3 and later.
+- `adcp.Config.RefuseNewerFields` makes `Register` refuse such a request with
+  `UNSUPPORTED_FEATURE` (recovery `correctable`) when the release it negotiates
+  is below 3.3. A `3.3` pin against an agent that lists nothing above `3.2` is
+  served as `3.2`, so it is refused too.
 
 What encodes differently:
 

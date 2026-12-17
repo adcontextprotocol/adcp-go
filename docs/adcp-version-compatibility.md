@@ -10,7 +10,31 @@ servers, and the frozen v2 module `adcp/` and `adcp/v3` negotiate differently.
 fields, but it still negotiates 3.2: it serves 3.2 by default and does not
 advertise 3.3. `SupportedADCPVersions()` and `DefaultADCPVersion()` stop at
 `3.2` until the negotiation work for 3.3 lands. A caller can set a 3.3 field on
-a request, and the SDK sends it whatever version the session negotiated.
+a request. The SDK does not check it against the version the peer speaks: a
+buyer's request carries the field, and a seller built on `Register` decodes it
+and hands it to its handler, whatever release the request negotiated. A 3.2
+peer that does not know the field ignores it, which is wrong for a field that
+narrows targeting, sets a constraint or names an identity (AdCP
+`docs/reference/versioning.mdx`, "What can change in a release", rule 4). Two
+opt-in guards cover that, and neither changes anything unless used:
+
+- `CheckRequestForVersion(req, "3.2")` returns an error that wraps
+  `ErrFieldNotInVersion` and lists, by JSON path, every set field of class
+  `FieldRefused` that the release does not define.
+  `DroppedFieldsForVersion(req, "3.2")` lists the set fields of class
+  `FieldDroppable`, which a 3.2 peer can ignore without changing the result,
+  so a caller that translates for an older peer can report what it leaves out.
+  For 3.3 and later both return nil.
+- `Config.RefuseNewerFields` makes `Register` answer a tool call with
+  `UNSUPPORTED_FEATURE` (recovery `correctable`, `error.field` the first path)
+  when the release the request negotiates is below 3.3 and it carries a refused
+  field. A pin of `3.3` against an agent that lists nothing above `3.2` is
+  served as `3.2` and is refused; an agent that lists `3.3` is not affected.
+
+The table covers the properties AdCP 3.3 adds to the tool request schemas of
+AdCP 3.2.2 (`schemas/request_guard.py` classes each one and gives the reason).
+It does not cover enum values or union arms that 3.3 adds, and it does not list
+what releases before 3.2 lack.
 
 - `SupportedADCPVersions()` advertises
   `["3.0", "3.1", "3.2-rc.1", "3.2-rc.3", "3.2"]`.
