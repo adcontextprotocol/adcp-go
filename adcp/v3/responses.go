@@ -3,6 +3,7 @@ package adcp
 import (
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -31,6 +32,12 @@ func ProductsResponse(data *ProductsData) (*mcp.CallToolResult, any, error) {
 		copy := *data
 		copy.Status = "completed"
 		out = &copy
+	}
+	// buildResult would turn an encoding error into an empty `{}` result. A
+	// ForceSendFields entry the response cannot send must not become one.
+	if _, err := json.Marshal(out); err != nil {
+		slog.Error("get_products response could not be encoded", "error", err)
+		return Errorf("INTERNAL_ERROR", ErrorOptions{Message: "get_products response could not be encoded"})
 	}
 	return buildResult(fmt.Sprintf("Found %d products", len(out.Products)), out), out, nil
 }

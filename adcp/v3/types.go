@@ -722,6 +722,14 @@ type ProductsData struct {
 	Unchanged            *bool                              `json:"unchanged,omitempty"`
 	Sandbox              bool                               `json:"sandbox,omitempty"`
 	Context              any                                `json:"context,omitempty"`
+	// ForceSendFields is a list of Go field names (e.g. "Sandbox") to
+	// unconditionally include in the encoded response. By default, fields with
+	// empty values are omitted, so Sandbox false is not sent. Any field in this
+	// field's adcp tag that appears in ForceSendFields is sent even when it holds
+	// its zero value. It is an error to name a field that is not in the tag. The
+	// list is for sending: decoding does not fill it, so a received false is read
+	// as not sent. See sendfields.go.
+	ForceSendFields []string `json:"-" adcp:"Sandbox"`
 }
 
 // emptyProductsWire decides how a get_products response with no products
@@ -760,14 +768,21 @@ func (r GetProductsResponse) MarshalJSON() ([]byte, error) {
 // not `null`, and omits it where the schema forbids it; see emptyProductsWire.
 func (d ProductsData) MarshalJSON() ([]byte, error) {
 	type productsData ProductsData
+	var base []byte
+	var err error
 	if len(d.Products) > 0 {
-		return json.Marshal(productsData(d))
+		base, err = json.Marshal(productsData(d))
+	} else {
+		base, err = json.Marshal(struct {
+			productsData
+			Products json.RawMessage `json:"products,omitempty"`
+		}{productsData(d), emptyProductsWire(d.Status, d.Unchanged)})
+	}
+	if err != nil {
+		return nil, err
 	}
 
-	return json.Marshal(struct {
-		productsData
-		Products json.RawMessage `json:"products,omitempty"`
-	}{productsData(d), emptyProductsWire(d.Status, d.Unchanged)})
+	return applySendFields[ProductsData](base, productsData(d))
 }
 
 // PricingOption is the flattened union of all variants in pricing-option.json.

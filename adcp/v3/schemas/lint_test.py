@@ -771,11 +771,17 @@ class KnownSchemaGapsLintTest(unittest.TestCase):
             "validate_hand_written_inline_schema_divergence",
             "validate_exempt_config",
             "validate_known_gaps_bundle",
+            "send_list_reports",
         ]
         with contextlib.ExitStack() as stack:
             stack.enter_context(mock.patch.object(
                 lint, "validate_hand_written_inline_schema_specs",
                 return_value=inline_drift or [],
+            ))
+            # Not what these tests are about, and it walks every schema.
+            stack.enter_context(mock.patch.object(
+                lint, "nullable_request_reports",
+                return_value=([], set(lint.REVIEWED_NULLABLE_FIELDS)),
             ))
             for name in empty:
                 stack.enter_context(mock.patch.object(lint, name, return_value=[]))
@@ -1598,9 +1604,415 @@ class WaiverDerivationLintTest(unittest.TestCase):
         # stay reported.
         self.assertIn(("AccountInput", "optional_bool_pointer", "sandbox"), reported)
         self.assertIn(("AccountReference", "optional_bool_pointer", "sandbox"), reported)
-        self.assertIn(("Plan", "optional_bool_pointer", "human_review_required"), reported)
+        # ForceSendFields closes the two hand-written booleans whose structs can
+        # take a []string field without becoming non-comparable.
+        self.assertNotIn(("Plan", "optional_bool_pointer", "human_review_required"), reported)
+        self.assertNotIn(("ProductsData", "optional_bool_pointer", "sandbox"), reported)
 
 
+
+
+BUNDLE_PRESENT = (lint.SCRIPT_DIR / "media-buy" / "update-media-buy-request.json").exists()
+
+HOLDER_STRUCT = (
+    "type Holder struct {\n"
+    "\tName string `json:\"name\"`\n"
+    "\tCap *float64 `json:\"cap,omitempty\"`\n"
+    "\t// NullFields is a list of Go field names.\n"
+    "\tNullFields []string `json:\"-\" adcp:\"Cap,Window\"`\n"
+    "\tFlag bool `json:\"flag,omitempty\"`\n"
+    "\tForceSendFields []string `json:\"-\" adcp:\"Flag\"`\n"
+    "}\n"
+    "\n"
+    "func (s Holder) MarshalJSON() ([]byte, error) { return nil, nil }\n"
+)
+
+
+class SendListParsingTest(unittest.TestCase):
+    def parse(self, source):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "holder.go"
+            path.write_text(source)
+            return (
+                lint.parse_send_lists([path]),
+                lint.parse_send_methods([path]),
+                lint.parse_struct_field_names([path]),
+            )
+
+    def test_lists_methods_and_fields_are_read(self):
+        lists, methods, fields = self.parse(HOLDER_STRUCT)
+
+        self.assertEqual({"Holder": {"NullFields": {"Cap", "Window"}, "ForceSendFields": {"Flag"}}}, lists)
+        self.assertEqual({"Holder": {"MarshalJSON": ""}}, methods)
+        self.assertEqual({"Name", "Cap", "NullFields", "Flag", "ForceSendFields"}, fields["Holder"])
+        self.assertTrue(lint.send_lists_work("Holder", methods))
+
+    def test_a_list_without_an_adcp_tag_is_not_a_list(self):
+        lists, _, _ = self.parse(
+            "type Plain struct {\n\tNullFields []string `json:\"-\"`\n}\n",
+        )
+        self.assertEqual({}, lists)
+
+    def test_the_list_fields_are_not_wire_fields(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "holder.go"
+            path.write_text(HOLDER_STRUCT)
+            structs = lint._parse_structs([path])
+        self.assertEqual([("Name", "string", "name", False), ("Cap", "*float64", "cap", True), ("Flag", "bool", "flag", True)], structs["Holder"])
+
+    def test_the_list_needs_the_value_marshaller(self):
+        self.assertTrue(lint.send_lists_work("T", {"T": {"MarshalJSON": ""}}))
+        self.assertFalse(lint.send_lists_work("T", {"T": {"MarshalJSON": "*"}}))
+        self.assertFalse(lint.send_lists_work("Missing", {}))
+
+    def test_a_list_report_names_the_missing_methods_and_the_unknown_field(self):
+        reports = lint.send_list_reports(
+            {"Holder": {"NullFields": {"Cap", "Nope"}}},
+            {"Holder": {"MarshalJSON": "*"}},
+            {"Holder": {"Cap", "NullFields"}},
+        )
+
+        self.assertEqual(2, len(reports))
+        self.assertIn("MarshalJSON on the value", reports[0]["error"])
+        self.assertIn("names Nope", reports[1]["error"])
+        self.assertEqual(
+            [],
+            lint.send_list_reports(
+                {"Holder": {"NullFields": {"Cap"}}},
+                {"Holder": {"MarshalJSON": ""}},
+                {"Holder": {"Cap", "NullFields"}},
+            ),
+        )
+
+    @unittest.skipUnless(BUNDLE_PRESENT, "schema bundle has not been downloaded")
+    def test_the_real_tree_has_working_lists_only(self):
+        lists = lint.parse_send_lists()
+
+        self.assertEqual(
+            {
+                "ControlMediaBuyRequest": {"NullFields"},
+                "PackageControl": {"NullFields"},
+                "PackageUpdate": {"NullFields"},
+                "UpdateMediaBuyRequest": {"NullFields"},
+                "Plan": {"ForceSendFields"},
+                "ProductsData": {"ForceSendFields"},
+            },
+            {name: set(kinds) for name, kinds in lists.items()},
+        )
+        self.assertEqual(
+            [],
+            lint.send_list_reports(lists, lint.parse_send_methods(), lint.parse_struct_field_names()),
+        )
+
+
+class ForceSendClosesPointerGapTest(unittest.TestCase):
+    """adcp-go#614: a ForceSendFields list lets a hand-written omitempty scalar
+    send its zero value, so lint stops asking for a pointer."""
+
+    SCHEMA = {
+        "type": "object",
+        "properties": {
+            "flag": {"type": "boolean"},
+            "count": {"type": "integer", "default": 5},
+            "rate": {"type": "number", "default": 0.5},
+        },
+    }
+    LISTS = {"Holder": {"ForceSendFields": {"Flag", "Count", "Rate"}}}
+    METHODS = {"Holder": {"MarshalJSON": ""}}
+
+    def fields(self, omitempty=True):
+        return {"Holder": [
+            ("Flag", "bool", "flag", omitempty),
+            ("Count", "int", "count", omitempty),
+            ("Rate", "float64", "rate", omitempty),
+        ]}
+
+    def reports(self, go_structs, lists, methods):
+        with (
+            mock.patch.object(lint.gen, "generated_schema_entries", return_value=[]),
+            mock.patch.object(lint, "resolve_schema_spec", return_value="holder.json"),
+            mock.patch.object(lint, "load_schema_spec", return_value=self.SCHEMA),
+        ):
+            return (
+                lint.optional_bool_pointer_reports(go_structs, lists, methods),
+                lint.optional_numeric_pointer_reports(go_structs, lists, methods),
+            )
+
+    def test_without_a_list_each_scalar_is_reported(self):
+        bools, numbers = self.reports(self.fields(), {}, {})
+
+        self.assertEqual(["flag"], [r["json"] for r in bools])
+        self.assertEqual(["count", "rate"], sorted(r["json"] for r in numbers))
+
+    def test_a_working_list_closes_the_gap(self):
+        self.assertEqual(([], []), self.reports(self.fields(), self.LISTS, self.METHODS))
+
+    def test_a_list_closes_only_the_fields_it_names(self):
+        bools, numbers = self.reports(
+            self.fields(), {"Holder": {"ForceSendFields": {"Flag"}}}, self.METHODS,
+        )
+
+        self.assertEqual([], bools)
+        self.assertEqual(["count", "rate"], sorted(r["json"] for r in numbers))
+
+    def test_a_list_without_the_methods_closes_nothing(self):
+        for methods in ({}, {"Holder": {"MarshalJSON": "*"}}):
+            with self.subTest(methods=methods):
+                bools, numbers = self.reports(self.fields(), self.LISTS, methods)
+                self.assertEqual(1, len(bools))
+                self.assertEqual(2, len(numbers))
+
+    def test_a_null_list_does_not_close_a_zero_value_gap(self):
+        bools, _ = self.reports(self.fields(), {"Holder": {"NullFields": {"Flag"}}}, self.METHODS)
+        self.assertEqual(1, len(bools))
+
+    def test_a_field_that_is_not_omitempty_is_still_reported(self):
+        bools, numbers = self.reports(self.fields(omitempty=False), self.LISTS, self.METHODS)
+        self.assertEqual(1, len(bools))
+        self.assertEqual(2, len(numbers))
+
+    @unittest.skipUnless(BUNDLE_PRESENT, "schema bundle has not been downloaded")
+    def test_the_real_tree_closes_plan_and_products_data_and_keeps_the_comparable_structs_open(self):
+        lists, methods = lint.parse_send_lists(), lint.parse_send_methods()
+        self.assertTrue(lint.force_sendable("Plan", "HumanReviewRequired", True, lists, methods))
+        self.assertTrue(lint.force_sendable("ProductsData", "Sandbox", True, lists, methods))
+        for name in ("AccountReference", "AccountInput", "CancellationFee", "CatalogResult"):
+            with self.subTest(name):
+                self.assertNotIn(name, lists)
+                self.assertIn(name, lint.KNOWN_SCHEMA_GAPS)
+        for name in ("Plan",):
+            self.assertNotIn(name, lint.KNOWN_SCHEMA_GAPS)
+        self.assertNotIn("optional_bool_pointer", lint.KNOWN_SCHEMA_GAPS["ProductsData"])
+
+    @unittest.skipUnless(BUNDLE_PRESENT, "schema bundle has not been downloaded")
+    def test_a_gap_entry_for_a_closed_field_fails_as_stale(self):
+        gaps = {
+            **lint.KNOWN_SCHEMA_GAPS,
+            "Plan": {"optional_bool_pointer": {"human_review_required": lint.OPTIONAL_POINTERS}},
+        }
+        with (
+            mock.patch.object(lint, "KNOWN_SCHEMA_GAPS", gaps),
+            mock.patch.object(sys, "argv", ["lint.py", "--strict", "--json"]),
+            contextlib.redirect_stdout(io.StringIO()) as out,
+        ):
+            rc = lint.main()
+        payload = json.loads(out.getvalue())
+
+        self.assertEqual(1, rc)
+        self.assertIn("Plan", [e["type"] for e in payload["known_schema_gap_errors"]])
+
+
+class NullableRequestFieldLintTest(unittest.TestCase):
+    """A non-required request property with a null branch must be Optional[...],
+    in its struct's NullFields list, or a reviewed field."""
+
+    SCHEMA = {
+        "type": "object",
+        "properties": {
+            "cap": {"type": ["number", "null"]},
+            "window": {"type": ["integer", "null"]},
+            "needed": {"type": ["string", "null"]},
+            "plain": {"type": "string"},
+        },
+        "required": ["needed"],
+    }
+    LISTS = {"Holder": {"NullFields": {"Cap"}}}
+    METHODS = {"Holder": {"MarshalJSON": ""}}
+
+    def reports(self, fields, *, hand_written=True, lists=None, methods=None, reviewed=None, requested=("Holder",)):
+        structs = {"Holder": fields}
+        with (
+            mock.patch.object(lint.gen, "request_reach", return_value=(frozenset(requested), frozenset())),
+            mock.patch.object(
+                lint.gen, "generated_schema_entries",
+                return_value=[] if hand_written else [
+                    {"kind": "struct", "name": "Holder", "schema": "holder.json", "schema_obj": self.SCHEMA},
+                ],
+            ),
+            mock.patch.object(lint, "resolve_schema_spec", return_value="holder.json"),
+            mock.patch.object(lint, "load_schema_spec", return_value=self.SCHEMA),
+            mock.patch.dict(lint.REVIEWED_NULLABLE_FIELDS, reviewed or {}, clear=True),
+        ):
+            return lint.nullable_request_reports(
+                structs if hand_written else {},
+                {} if hand_written else structs,
+                self.LISTS if lists is None else lists,
+                self.METHODS if methods is None else methods,
+            )
+
+    FIELDS = [
+        ("Name", "string", "name", False),
+        ("Cap", "*float64", "cap", True),
+        ("Window", "*int", "window", True),
+        ("Needed", "*string", "needed", False),
+        ("Plain", "string", "plain", True),
+    ]
+
+    def test_a_field_in_neither_is_reported_and_one_in_the_list_is_not(self):
+        for hand_written in (True, False):
+            with self.subTest(hand_written=hand_written):
+                reports, _ = self.reports(self.FIELDS, hand_written=hand_written)
+                self.assertEqual(
+                    [("hand-written" if hand_written else "generated", "Holder", "window", "Window", "*int")],
+                    [(r["owner"], r["type"], r["json"], r["go_name"], r["go_type"]) for r in reports],
+                )
+
+    def test_an_optional_field_is_clean(self):
+        fields = [f if f[0] != "Window" else ("Window", "Optional[int]", "window", False) for f in self.FIELDS]
+        reports, _ = self.reports(fields)
+        self.assertEqual([], reports)
+
+    def test_a_list_without_the_methods_does_not_count(self):
+        for methods in ({}, {"Holder": {"MarshalJSON": "*"}}):
+            with self.subTest(methods=methods):
+                reports, _ = self.reports(self.FIELDS, methods=methods)
+                self.assertEqual(["cap", "window"], sorted(r["json"] for r in reports))
+
+    def test_a_force_list_does_not_count_for_null(self):
+        reports, _ = self.reports(self.FIELDS, lists={"Holder": {"ForceSendFields": {"Cap", "Window"}}})
+        self.assertEqual(["cap", "window"], sorted(r["json"] for r in reports))
+
+    def test_a_required_or_non_null_property_is_not_reported(self):
+        reports, _ = self.reports(self.FIELDS, lists={}, methods={})
+        self.assertNotIn("needed", [r["json"] for r in reports])
+        self.assertNotIn("plain", [r["json"] for r in reports])
+        self.assertNotIn("name", [r["json"] for r in reports])
+
+    def test_a_struct_no_request_reaches_is_not_checked(self):
+        reports, _ = self.reports(self.FIELDS, requested=())
+        self.assertEqual([], reports)
+
+    def test_a_reviewed_field_is_matched_not_reported(self):
+        reports, matched = self.reports(
+            self.FIELDS, reviewed={("Holder", "window"): ("why", lint.INTENDED)},
+        )
+        self.assertEqual([], reports)
+        self.assertEqual({("Holder", "window")}, matched)
+
+    def test_a_reviewed_field_that_is_covered_is_stale(self):
+        with mock.patch.dict(lint.REVIEWED_NULLABLE_FIELDS, {("Holder", "cap"): ("why", lint.INTENDED)}, clear=True):
+            _, matched = self.reports(self.FIELDS, reviewed={("Holder", "cap"): ("why", lint.INTENDED)})
+            stale = lint.stale_reviewed_nullable_fields(matched)
+        self.assertEqual([("Holder", "cap")], [(r["type"], r["json"]) for r in stale])
+        self.assertIn("stale reviewed field", stale[0]["error"])
+
+    def test_a_reviewed_entry_needs_its_reason_and_a_real_owner(self):
+        for owner, ok in (
+            (lint.INTENDED, True), ("#613", True), ("owner/repo#9", True),
+            ("#564", False), ("", False), ("TODO", False), (None, False),
+        ):
+            with self.subTest(owner=owner):
+                with mock.patch.dict(lint.REVIEWED_NULLABLE_FIELDS, {("T", "f"): ("why", owner)}, clear=True):
+                    self.assertEqual(ok, lint.validate_reviewed_nullable_config() == [])
+        with mock.patch.dict(lint.REVIEWED_NULLABLE_FIELDS, {("T", "f"): ("", "#613")}, clear=True):
+            self.assertIn("needs its reason", lint.validate_reviewed_nullable_config()[0]["error"])
+
+    def test_is_optional_go_type(self):
+        for go_type in ("Optional[float64]", "Optional[any]", "Optional[[]string]"):
+            self.assertTrue(lint.is_optional_go_type(go_type))
+        for go_type in ("*float64", "any", "[]Optional[float64]", "Optional"):
+            self.assertFalse(lint.is_optional_go_type(go_type))
+
+    def test_strict_lint_exits_nonzero_and_names_the_field(self):
+        report = {
+            "owner": "generated", "type": "Holder", "schema": "holder.json",
+            "json": "window", "go_name": "Window", "go_type": "*int",
+        }
+        with (
+            mock.patch.object(lint, "nullable_request_reports", return_value=([report], set(lint.REVIEWED_NULLABLE_FIELDS))),
+            mock.patch.object(sys, "argv", ["lint.py", "--strict"]),
+            contextlib.redirect_stdout(io.StringIO()) as out,
+        ):
+            exit_code = lint.main()
+
+        self.assertEqual(1, exit_code)
+        self.assertIn("Nullable request field issues in 1 field(s)", out.getvalue())
+        self.assertIn("Holder.window", out.getvalue())
+        self.assertIn("NullFields", out.getvalue())
+
+    def run_main_with_reviewed(self, reviewed, matched):
+        with (
+            mock.patch.dict(lint.REVIEWED_NULLABLE_FIELDS, reviewed, clear=True),
+            mock.patch.object(lint, "nullable_request_reports", return_value=([], matched)),
+            mock.patch.object(sys, "argv", ["lint.py", "--strict"]),
+            contextlib.redirect_stdout(io.StringIO()) as out,
+        ):
+            return lint.main(), out.getvalue()
+
+    def test_strict_lint_fails_on_a_stale_reviewed_field(self):
+        exit_code, out = self.run_main_with_reviewed({("Holder", "cap"): ("why", lint.INTENDED)}, set())
+
+        self.assertEqual(1, exit_code)
+        self.assertIn("stale reviewed field", out)
+
+    def test_strict_lint_fails_on_a_reviewed_field_without_a_real_owner(self):
+        key = ("Holder", "cap")
+        exit_code, out = self.run_main_with_reviewed({key: ("why", "#564")}, {key})
+
+        self.assertEqual(1, exit_code)
+        self.assertIn("umbrella issue", out)
+
+    def test_strict_lint_fails_on_a_broken_list(self):
+        report = {"type": "Holder", "lists": ["NullFields"], "error": "needs the methods"}
+        with (
+            mock.patch.object(lint, "nullable_request_reports", return_value=([], set(lint.REVIEWED_NULLABLE_FIELDS))),
+            mock.patch.object(lint, "send_list_reports", return_value=[report]),
+            mock.patch.object(sys, "argv", ["lint.py", "--strict"]),
+            contextlib.redirect_stdout(io.StringIO()) as out,
+        ):
+            exit_code = lint.main()
+
+        self.assertEqual(1, exit_code)
+        self.assertIn("list issues in 1 type(s)", out.getvalue())
+
+    @unittest.skipUnless(BUNDLE_PRESENT, "schema bundle has not been downloaded")
+    def test_current_tree_is_clean_and_every_reviewed_field_is_used(self):
+        reports, matched = lint.nullable_request_reports(lint.parse_go_structs())
+
+        self.assertEqual([], reports)
+        self.assertEqual(set(lint.REVIEWED_NULLABLE_FIELDS), matched)
+
+    def test_the_reviewed_fields_are_the_known_ones(self):
+        self.assertEqual(
+            {
+                ("WebhookActivityRecord", "completed_at"),
+                ("WebhookActivityRecord", "error_message"),
+                ("WebhookActivityRecord", "http_status_code"),
+                ("WebhookActivityRecord", "response_time_ms"),
+                ("ForecastPointDimension", "signal_value"),
+                ("CreativeInput", "localization"),
+                ("Plan", "approved_sellers"),
+            },
+            set(lint.REVIEWED_NULLABLE_FIELDS),
+        )
+        self.assertEqual([], lint.validate_reviewed_nullable_config())
+
+    @unittest.skipUnless(BUNDLE_PRESENT, "schema bundle has not been downloaded")
+    def test_current_tree_fails_when_a_list_loses_a_field(self):
+        lists = lint.parse_send_lists()
+        lists["UpdateMediaBuyRequest"] = {"NullFields": lists["UpdateMediaBuyRequest"]["NullFields"] - {"Bidding"}}
+
+        reports, _ = lint.nullable_request_reports(
+            lint.parse_go_structs(), send_lists=lists,
+        )
+
+        self.assertEqual(
+            [("generated", "UpdateMediaBuyRequest", "bidding")],
+            [(r["owner"], r["type"], r["json"]) for r in reports],
+        )
+
+    @unittest.skipUnless(BUNDLE_PRESENT, "schema bundle has not been downloaded")
+    def test_current_tree_fails_when_a_struct_loses_its_marshaller(self):
+        methods = lint.parse_send_methods()
+        del methods["PackageUpdate"]
+
+        reports, _ = lint.nullable_request_reports(lint.parse_go_structs(), send_methods=methods)
+
+        self.assertEqual(
+            {("PackageUpdate", "budget"), ("PackageUpdate", "min_spend_target"),
+             ("PackageUpdate", "bidding"), ("PackageUpdate", "daily_budget_cap")},
+            {(r["type"], r["json"]) for r in reports},
+        )
 
 
 if __name__ == "__main__":

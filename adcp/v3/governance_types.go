@@ -35,6 +35,22 @@ type Plan struct {
 	Delegations     []PlanDelegation `json:"delegations,omitempty"`
 	Portfolio       *PlanPortfolio   `json:"portfolio,omitempty"`
 	Ext             map[string]any   `json:"ext,omitempty"`
+	// ForceSendFields is a list of Go field names (e.g. "HumanReviewRequired")
+	// to unconditionally include in requests. By default, fields with empty
+	// values are omitted, so HumanReviewRequired false is not sent. Any field in
+	// this field's adcp tag that appears in ForceSendFields is sent even when it
+	// holds its zero value. It is an error to name a field that is not in the
+	// tag. The list is for sending: decoding does not fill it, so a received
+	// false is read as not sent. See sendfields.go.
+	ForceSendFields []string `json:"-" adcp:"HumanReviewRequired"`
+}
+
+// MarshalJSON encodes a plan as encoding/json does, and sends each field that
+// ForceSendFields lists even when it is empty. It returns an error for an entry
+// it cannot send.
+func (p Plan) MarshalJSON() ([]byte, error) {
+	type plan Plan
+	return marshalSendFields[Plan](plan(p))
 }
 
 // UnmarshalJSON decodes a plan and fills the deprecated HumanOverride from a
