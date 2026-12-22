@@ -1779,9 +1779,13 @@ class ForceSendClosesPointerGapTest(unittest.TestCase):
         for name in ("AccountReference", "AccountInput", "CancellationFee", "CatalogResult"):
             with self.subTest(name):
                 self.assertNotIn(name, lists)
+        for name in ("AccountReference", "AccountInput", "CatalogResult"):
+            with self.subTest(name):
                 self.assertIn(name, lint.KNOWN_SCHEMA_GAPS)
-        for name in ("Plan",):
+        for name in ("Plan", "CancellationFee"):
             self.assertNotIn(name, lint.KNOWN_SCHEMA_GAPS)
+        for field in ("rate", "amount"):
+            self.assertIn(("CancellationFee", field), lint.OPTIONAL_NUMERIC_SCALAR_OK)
         self.assertNotIn("optional_bool_pointer", lint.KNOWN_SCHEMA_GAPS["ProductsData"])
 
     @unittest.skipUnless(BUNDLE_PRESENT, "schema bundle has not been downloaded")

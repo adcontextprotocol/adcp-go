@@ -197,13 +197,6 @@ KNOWN_SCHEMA_GAPS = {
             'timezone', 'warnings',
         ),
     },
-    'CancellationFee': {
-        # lint asks for a pointer on an optional number so an explicit zero
-        # survives omitempty. Changing the field type is breaking, and a
-        # ForceSendFields list would make this comparable struct non-comparable,
-        # which apidiff reports as incompatible; open until a major version.
-        'optional_numeric_pointer': _owned(OPTIONAL_POINTERS, 'amount', 'rate'),
-    },
     'CatalogInput': {
         'missing_in_go': _owned(
             GENERATED_TYPES,
@@ -1175,6 +1168,20 @@ OPTIONAL_NUMERIC_SCALAR_OK = {
     # semantically identical to omission, and include the protocol rationale in
     # the reason string.
     # (type_name, json_name): reason
+    ('CancellationFee', 'rate'): (
+        'The schema requires rate only when type is percent_remaining, and '
+        'CancellationFee.MarshalJSON always writes it for that type, zero '
+        'included. For the other types rate quantifies nothing, so 0 and '
+        'omission mean the same. Closed without a pointer or a list so the '
+        'struct stays comparable (#614).'
+    ),
+    ('CancellationFee', 'amount'): (
+        'The schema requires amount only when type is fixed_fee, and '
+        'CancellationFee.MarshalJSON always writes it for that type, zero '
+        'included. For the other types amount quantifies nothing, so 0 and '
+        'omission mean the same. Closed without a pointer or a list so the '
+        'struct stays comparable (#614).'
+    ),
 }
 
 

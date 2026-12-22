@@ -1790,6 +1790,31 @@ type CancellationFee struct {
 	Amount float64 `json:"amount,omitempty"`
 }
 
+// MarshalJSON encodes the fee as encoding/json does, except that the property
+// the schema requires for the fee type is always written, zero included: rate
+// for "percent_remaining" and amount for "fixed_fee". Without it omitempty
+// dropped a zero, and the schema rejects the result as missing the property.
+// The other property and every other type value encode as before.
+func (f CancellationFee) MarshalJSON() ([]byte, error) {
+	switch f.Type {
+	case "percent_remaining":
+		return json.Marshal(struct {
+			Type   string  `json:"type"`
+			Rate   float64 `json:"rate"`
+			Amount float64 `json:"amount,omitempty"`
+		}{f.Type, f.Rate, f.Amount})
+	case "fixed_fee":
+		return json.Marshal(struct {
+			Type   string  `json:"type"`
+			Rate   float64 `json:"rate,omitempty"`
+			Amount float64 `json:"amount"`
+		}{f.Type, f.Rate, f.Amount})
+	}
+	type noMethod CancellationFee
+
+	return json.Marshal(noMethod(f))
+}
+
 // CollectionListRef references an externally managed collection list.
 type CollectionListRef struct {
 	AgentURL  string `json:"agent_url"`
