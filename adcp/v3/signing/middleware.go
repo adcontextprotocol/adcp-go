@@ -147,14 +147,22 @@ type MiddlewareOptions struct {
 	// instance, since `warn_for` and `required_for` are disjoint per spec —
 	// see https://adcontextprotocol.org/docs/building/implementation/security#transport-capability-advertisement.
 	//
-	// One case still hard-rejects even under ObserveOnly: a partial or
-	// malformed Signature/Signature-Input header pair (one header present
-	// without the other, or either header present but unparseable) —
+	// Two cases still hard-reject even under ObserveOnly. The first is a
+	// partial or malformed Signature/Signature-Input header pair (one header
+	// present without the other, or either header present but unparseable) —
 	// surfaced as *Error{Code: CodeHeaderMalformed}. The spec requires this
 	// because a broken pair "cannot be safely interpreted as either signed
-	// or unsigned traffic"; a well-formed signature that merely fails
-	// verification (bad crypto, unknown key, expired window, replay, ...) is
-	// the case ObserveOnly is for and passes through.
+	// or unsigned traffic". The second is a request URL that @target-uri
+	// canonicalization refuses, under the default (AdCP 3.1) profile and
+	// the webhook profile; the verifier has always rejected it there, and
+	// the default profile now reports it as *Error{Code:
+	// CodeTargetURIMalformed} on the wire as request_target_uri_malformed
+	// (the webhook profile still reports CodeHeaderMalformed). Under
+	// ProfileRequestSigningRC such a URL passes through, as before, and a
+	// Host header that fails canonicalization passes through on every
+	// profile. A well-formed signature that merely fails verification (bad
+	// crypto, unknown key, expired window, replay, ...) is the case
+	// ObserveOnly is for and passes through.
 	//
 	// ObserveOnly covers the RFC 9421 path and unsigned requests only. A
 	// request verified under Web Bot Auth that fails is always rejected;
@@ -426,7 +434,7 @@ func Middleware(opts MiddlewareOptions) func(http.Handler) http.Handler {
 				// ObserveOnly never overrides a malformed header pair — that
 				// case cannot be safely treated as unsigned traffic (see the
 				// ObserveOnly doc comment).
-				observing := opts.ObserveOnly && e.Code != CodeHeaderMalformed
+				observing := opts.ObserveOnly && e.Code != CodeHeaderMalformed && !e.hardUnderObserveOnly
 				level := slog.LevelWarn
 				msg := "signature rejected"
 				if observing {

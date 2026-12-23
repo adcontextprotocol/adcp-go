@@ -322,8 +322,13 @@ class EnumGenerationTest(unittest.TestCase):
             ),
         ])
 
+        requested = []
+
         def load_schema_spec(spec):
-            self.assertEqual("test.json", spec)
+            # Any other spec is a flat-union response composing the envelope.
+            if spec != "test.json":
+                return self.original_load_schema_spec(spec)
+            requested.append(spec)
             return {
                 "oneOf": [
                     {
@@ -344,6 +349,7 @@ class EnumGenerationTest(unittest.TestCase):
         generate.load_schema_spec = load_schema_spec
 
         src = generate.generate_enums()
+        self.assertEqual(["test.json"], requested)
         self.assertIn('TestInlineEnumRight TestInlineEnum = "right"', src)
         self.assertNotIn("TestInlineEnumWrong", src)
 
@@ -3199,7 +3205,8 @@ class FlatRequiredUnionTest(SchemaFixtureCase):
 
     def test_a_required_scalar_that_go_cannot_tell_from_absent_is_refused(self):
         schema = outcome_union_schema()
-        schema["properties"]["total"] = {"type": "integer"}
+        # A lower bound of 1 keeps it a value number: one that may be 0 is a pointer.
+        schema["properties"]["total"] = {"type": "integer", "minimum": 1}
         schema["oneOf"][0]["required"].append("total")
         self.install_response(schema)
 
@@ -3524,6 +3531,8 @@ class ListProductsGenerationTest(unittest.TestCase):
             [],
             [n for n in entries if n.startswith("ListProducts") and n not in (
                 "ListProductsRequest", "ListProductsResponse", "ListProductsIncompleteItem",
+                # 3.3 adds execution_readiness, an object with its own fields.
+                "ListProductsExecutionReadiness",
             )],
         )
         source = " ".join(generate.schema_to_struct("ListProductsResponse", response["schema_obj"]).split())
@@ -3620,7 +3629,9 @@ class ListProductsGenerationTest(unittest.TestCase):
         self.assertIsNotNone(spec)
         self.assertEqual("outcome", spec["discriminator"])
         flat = " ".join(generate.schema_to_struct("ListProductsResponse", composed).split())
-        self.assertIn('Status TaskStatus `json:"status"`', flat)
+        # status is required by the envelope, but 3.2.2 callers built this
+        # response without it, so KEPT_FIELD_SHAPES keeps the tag omitempty.
+        self.assertIn('Status TaskStatus `json:"status,omitempty"`', flat)
         self.assertIn('Outcome ListProductsResponseOutcome `json:"outcome"`', flat)
         self.assertIn('Products []CanonicalProduct `json:"products,omitzero"`', flat)
         self.assertIn(
@@ -3642,7 +3653,9 @@ class ListProductsGenerationTest(unittest.TestCase):
         self.assertIsNotNone(spec)
         self.assertEqual([{"key": "collections", "required": ["products"]}], spec["dependencies"])
         flat = " ".join(generate.schema_to_struct("ListProductsResponse", composed).split())
-        self.assertIn('Collections []string `json:"collections,omitzero"`', flat)
+        # The bundle declares collections with the generated ResponseCollection
+        # item type; the override above only has to be an array.
+        self.assertIn('Collections []ResponseCollection `json:"collections,omitzero"`', flat)
         self.assertIn('Products []CanonicalProduct `json:"products,omitzero"`', flat)
         source = generate.flat_union_methods("ListProductsResponse", composed, spec)
         self.assertIn("if r.Collections != nil {", source)
@@ -3874,6 +3887,105 @@ class RequestReachTest(unittest.TestCase):
         self.assertTrue(generate._spec_is_covered({"a.json"}, "a.json#/properties/x"))
         self.assertFalse(generate._spec_is_covered({"a.json#/properties/y"}, "a.json#/properties/x"))
         self.assertFalse(generate._spec_is_covered({"b.json"}, "a.json"))
+
+
+class NewSchemaShapeRulesTest(unittest.TestCase):
+    """How the generator shapes what AdCP 3.3 adds, so that callers of 3.2 keep
+    compiling and keep their bytes."""
+
+    def test_a_new_optional_number_that_may_be_zero_is_a_pointer(self):
+        for prop in ({"type": "integer"}, {"type": "number", "minimum": 0}, {"type": "integer", "minimum": -1}):
+            go_type, _ = generate.field_go_type_info("BrandNewType", "count", prop, set())
+            self.assertTrue(go_type.startswith("*"), prop)
+
+    def test_a_number_that_cannot_be_zero_or_is_required_stays_a_value(self):
+        cases = (
+            ({"type": "integer", "minimum": 1}, set()),
+            ({"type": "number", "exclusiveMinimum": 0}, set()),
+            ({"type": "integer", "const": 3}, set()),
+            ({"type": "integer", "enum": [1, 2]}, set()),
+            ({"type": "integer"}, {"count"}),
+        )
+        for prop, required in cases:
+            go_type, _ = generate.field_go_type_info("BrandNewType", "count", prop, required)
+            self.assertIn(go_type, ("int", "float64"), prop)
+
+    def test_a_number_the_previous_release_generated_keeps_its_type(self):
+        legacy = sorted(generate.legacy_value_numbers())
+        self.assertGreater(len(legacy), 600)
+        type_name, json_name = legacy[0]
+        go_type, _ = generate.field_go_type_info(type_name, json_name, {"type": "number"}, set())
+        self.assertEqual("float64", go_type)
+
+    def test_every_frozen_number_is_still_a_value_field_of_the_generated_types(self):
+        source = (Path(generate.SCRIPT_DIR).parent / "types_gen.go").read_text()
+        for type_name, json_name in sorted(generate.legacy_value_numbers()):
+            body = re.search(r"^type %s struct \{\n(.*?)^\}" % type_name, source, re.S | re.M)
+            self.assertIsNotNone(body, f"{type_name} is no longer generated; drop its legacy_value_numbers.txt lines")
+            self.assertRegex(
+                body.group(1),
+                r"\s(int|float64)\s+`json:\"%s[,\"]" % re.escape(json_name),
+                f"{type_name}.{json_name} is not a value number any more; drop its line",
+            )
+
+    def test_the_frozen_list_is_sorted_and_has_no_duplicates(self):
+        lines = (Path(generate.SCRIPT_DIR) / "legacy_value_numbers.txt").read_text().split()
+        self.assertEqual(sorted(set(lines)), lines)
+
+    def test_a_pointer_slice_field_is_a_pointer_to_the_slice(self):
+        with mock.patch.object(generate, "POINTER_SLICE_FIELDS", {("Holder", "items"): "an empty list is not an absent one"}):
+            go_type, _ = generate.field_go_type_info(
+                "Holder", "items", {"type": "array", "items": {"type": "string"}}, set(),
+            )
+            self.assertEqual("*[]string", go_type)
+            with self.assertRaises(ValueError):
+                generate.field_go_type_info("Holder", "items", {"type": "string"}, set())
+
+    def test_a_type_with_two_forms_writes_one_of_them(self):
+        schema = {
+            "type": "object",
+            "required": ["days"],
+            "properties": {
+                "days": {"type": "array", "items": {"type": "string"}},
+                "start_hour": {"type": "integer"},
+                "end_hour": {"type": "integer"},
+                "start_time": {"type": "string"},
+                "end_time": {"type": "string"},
+                "label": {"type": "string"},
+            },
+        }
+        forms = {
+            "Window": {
+                "forms": (("hours", ("start_hour", "end_hour")), ("clock", ("start_time", "end_time"))),
+                "reason": "two forms",
+            },
+        }
+        legacy = frozenset({("Window", "start_hour"), ("Window", "end_hour")})
+        with mock.patch.object(generate, "ALTERNATIVE_FORMS", forms), \
+                mock.patch.object(generate, "legacy_value_numbers", return_value=legacy):
+            got = generate.schema_to_struct("Window", schema)
+        self.assertIn("func (v Window) MarshalJSON() ([]byte, error)", got)
+        self.assertIn("mutually exclusive", got)
+        # Neither form is tagged as required, so tools/list does not ask for either.
+        self.assertIn('`json:"start_hour,omitempty"`', got)
+        self.assertIn('`json:"start_time,omitempty"`', got)
+        # The first form is written with its fields present, hour 0 included.
+        self.assertIn('StartHour int `json:"start_hour"`', re.sub(r"\s+", " ", got))
+
+    def test_daypart_target_is_registered_as_two_forms(self):
+        spec = generate.ALTERNATIVE_FORMS["DaypartTarget"]
+        self.assertEqual(
+            (("hours", ("start_hour", "end_hour")), ("clock", ("start_time", "end_time"))),
+            tuple(spec["forms"]),
+        )
+        self.assertNotIn(("DaypartTarget", "start_hour"), generate.KEPT_FIELD_SHAPES)
+
+    def test_refinement_result_has_its_own_installment_change_item(self):
+        self.assertEqual(
+            "RefinementUnsatisfiedInstallmentChange",
+            generate.INLINE_TYPE_HINTS[("RefinementResult", "unsatisfied_installment_changes")],
+        )
+        self.assertIn("RefinementUnsatisfiedInstallmentChange", generate.INLINE_SCHEMA_TYPES)
 
 
 if __name__ == "__main__":

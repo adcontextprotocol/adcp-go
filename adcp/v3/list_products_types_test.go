@@ -18,7 +18,7 @@ import (
 // (`outcome` is the discriminator), so the generator emits a single
 // ListProductsResponse with a typed Outcome and a generated Validate that
 // states the per-outcome rules (adcp-go proposal in the issue on list_products
-// types). Every wire fixture validates against its AdCP 3.2.2 schema first;
+// types). Every wire fixture validates against its schema in the pinned bundle first;
 // decoding it into the generated type and encoding it back must reproduce it,
 // so a dropped or renamed field fails the test. The fixtures carry an explicit
 // empty list wherever one is valid.
@@ -94,9 +94,9 @@ func TestListProductsRequestKeepsAnExplicitMajorVersion(t *testing.T) {
 }
 
 const (
-	listProductsListedPage = `{"outcome":"listed","products":[{"product_id":"prod_1","name":"Homepage takeover"},{"product_id":"prod_2","name":"Run of site","description":"Display on every page","delivery_type":"non_guaranteed","exclusivity":"none"}],"next_cursor":"c2","feed_version":"feed-7","pricing_version":"price-3","cache_scope":"public","incomplete":[{"scope":"pricing","description":"Rate card still loading","estimated_wait":{"interval":30,"unit":"seconds"}},{"scope":"wholesale_feed","description":"Feed enumeration timed out"}],"replayed":true,"context":{"trace":"t1"},"ext":{"vendor":{"k":"v"}}}`
-	listProductsEmptyPage  = `{"outcome":"listed","products":[],"feed_version":"feed-7","cache_scope":"account"}`
-	listProductsUnchanged  = `{"outcome":"unchanged","feed_version":"feed-7","cache_scope":"public"}`
+	listProductsListedPage = `{"status":"completed","outcome":"listed","products":[{"product_id":"prod_1","name":"Homepage takeover"},{"product_id":"prod_2","name":"Run of site","description":"Display on every page","delivery_type":"non_guaranteed","exclusivity":"none"}],"next_cursor":"c2","feed_version":"feed-7","pricing_version":"price-3","cache_scope":"public","incomplete":[{"scope":"pricing","description":"Rate card still loading","estimated_wait":{"interval":30,"unit":"seconds"}},{"scope":"wholesale_feed","description":"Feed enumeration timed out"}],"replayed":true,"context":{"trace":"t1"},"ext":{"vendor":{"k":"v"}}}`
+	listProductsEmptyPage  = `{"status":"completed","outcome":"listed","products":[],"feed_version":"feed-7","cache_scope":"account"}`
+	listProductsUnchanged  = `{"status":"completed","outcome":"unchanged","feed_version":"feed-7","cache_scope":"public"}`
 )
 
 func TestGeneratedListProductsResponseRoundTrip(t *testing.T) {
@@ -107,9 +107,9 @@ func TestGeneratedListProductsResponseRoundTrip(t *testing.T) {
 	}{
 		{"listed page", listProductsListedPage, ListProductsResponseOutcomeListed},
 		{"listed with no products", listProductsEmptyPage, ListProductsResponseOutcomeListed},
-		{"listed, last page, account scope", `{"outcome":"listed","products":[{"product_id":"prod_9","name":"Sponsorship"}],"feed_version":"feed-8","cache_scope":"account"}`, ListProductsResponseOutcomeListed},
+		{"listed, last page, account scope", `{"status":"completed","outcome":"listed","products":[{"product_id":"prod_9","name":"Sponsorship"}],"feed_version":"feed-8","cache_scope":"account"}`, ListProductsResponseOutcomeListed},
 		{"unchanged", listProductsUnchanged, ListProductsResponseOutcomeUnchanged},
-		{"unchanged with every optional field", `{"outcome":"unchanged","next_cursor":"c3","feed_version":"feed-7","pricing_version":"price-3","cache_scope":"account","incomplete":[{"scope":"forecast","description":"Forecasts pending"}],"replayed":true,"context":{"trace":"t2"},"ext":{"vendor":{"k":"v"}}}`, ListProductsResponseOutcomeUnchanged},
+		{"unchanged with every optional field", `{"status":"completed","outcome":"unchanged","next_cursor":"c3","feed_version":"feed-7","pricing_version":"price-3","cache_scope":"account","incomplete":[{"scope":"forecast","description":"Forecasts pending"}],"replayed":true,"context":{"trace":"t2"},"ext":{"vendor":{"k":"v"}}}`, ListProductsResponseOutcomeUnchanged},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -135,6 +135,7 @@ func TestGeneratedListProductsResponseRoundTrip(t *testing.T) {
 // requires the key and unchanged forbids it.
 func TestListProductsResponseKeepsAnEmptyProductsList(t *testing.T) {
 	empty := ListProductsResponse{
+		Status:      TaskStatusCompleted,
 		Outcome:     ListProductsResponseOutcomeListed,
 		Products:    []CanonicalProduct{},
 		FeedVersion: "feed-7",
@@ -151,6 +152,7 @@ func TestListProductsResponseKeepsAnEmptyProductsList(t *testing.T) {
 	assert.Empty(t, decoded.Products)
 
 	unchanged := ListProductsResponse{
+		Status:      TaskStatusCompleted,
 		Outcome:     ListProductsResponseOutcomeUnchanged,
 		FeedVersion: "feed-7",
 		CacheScope:  "public",
@@ -173,6 +175,7 @@ func TestListProductsResponseEmbeds(t *testing.T) {
 
 	out, err := json.Marshal(wrapped{
 		ListProductsResponse: ListProductsResponse{
+			Status:      TaskStatusCompleted,
 			Outcome:     ListProductsResponseOutcomeListed,
 			Products:    []CanonicalProduct{},
 			FeedVersion: "feed-7",
@@ -181,16 +184,17 @@ func TestListProductsResponseEmbeds(t *testing.T) {
 		Extra: "kept",
 	})
 	require.NoError(t, err)
-	assert.JSONEq(t, `{"outcome":"listed","products":[],"feed_version":"feed-7","cache_scope":"account","extra":"kept"}`, string(out))
+	assert.JSONEq(t, `{"status":"completed","outcome":"listed","products":[],"feed_version":"feed-7","cache_scope":"account","extra":"kept"}`, string(out))
 
 	out, err = json.Marshal(wrapped{
 		ListProductsResponse: ListProductsResponse{
+			Status:  TaskStatusCompleted,
 			Outcome: ListProductsResponseOutcomeUnchanged, FeedVersion: "feed-7", CacheScope: "public",
 		},
 		Extra: "kept",
 	})
 	require.NoError(t, err)
-	assert.JSONEq(t, `{"outcome":"unchanged","feed_version":"feed-7","cache_scope":"public","extra":"kept"}`, string(out))
+	assert.JSONEq(t, `{"status":"completed","outcome":"unchanged","feed_version":"feed-7","cache_scope":"public","extra":"kept"}`, string(out))
 }
 
 func TestListProductsResponseOutcomeIsATypedEnum(t *testing.T) {
@@ -220,12 +224,14 @@ func TestListProductsResponseValidate(t *testing.T) {
 	products := []CanonicalProduct{{ProductID: "prod_1", Name: "Homepage takeover"}}
 	listed := func() ListProductsResponse {
 		return ListProductsResponse{
+			Status:  TaskStatusCompleted,
 			Outcome: ListProductsResponseOutcomeListed, Products: products,
 			FeedVersion: "feed-7", CacheScope: "public",
 		}
 	}
 	unchanged := func() ListProductsResponse {
 		return ListProductsResponse{
+			Status:  TaskStatusCompleted,
 			Outcome: ListProductsResponseOutcomeUnchanged, FeedVersion: "feed-7", CacheScope: "public",
 		}
 	}
@@ -358,11 +364,11 @@ func TestListProductsResponseValidate(t *testing.T) {
 // The same issues, from a response decoded off the wire.
 func TestListProductsResponseValidateOnDecodedJSON(t *testing.T) {
 	for raw, want := range map[string][]string{
-		`{"outcome":"listed","feed_version":"f","cache_scope":"public"}`:                                               {"products"},
-		`{"outcome":"unchanged","products":[],"feed_version":"f","cache_scope":"public"}`:                              {"products"},
-		`{"outcome":"unchanged","products":[{"product_id":"p","name":"n"}],"feed_version":"f","cache_scope":"public"}`: {"products"},
-		`{"outcome":"listed","products":[],"cache_scope":"public"}`:                                                    {"feed_version"},
-		`{"outcome":"listed","products":[],"feed_version":"f"}`:                                                        {"cache_scope"},
+		`{"status":"completed","outcome":"listed","feed_version":"f","cache_scope":"public"}`:                                               {"products"},
+		`{"status":"completed","outcome":"unchanged","products":[],"feed_version":"f","cache_scope":"public"}`:                              {"products"},
+		`{"status":"completed","outcome":"unchanged","products":[{"product_id":"p","name":"n"}],"feed_version":"f","cache_scope":"public"}`: {"products"},
+		`{"status":"completed","outcome":"listed","products":[],"cache_scope":"public"}`:                                                    {"feed_version"},
+		`{"status":"completed","outcome":"listed","products":[],"feed_version":"f"}`:                                                        {"cache_scope"},
 	} {
 		var resp ListProductsResponse
 		require.NoError(t, json.Unmarshal([]byte(raw), &resp))

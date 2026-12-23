@@ -39,11 +39,16 @@ const (
 	CodeRequired ErrorCode = "request_signature_required"
 
 	// CodeHeaderMalformed — Signature/Signature-Input header pair broken or
-	// malformed; Signature-Input parse failed; request URL can't be canonicalized.
+	// malformed; Signature-Input parse failed.
 	CodeHeaderMalformed ErrorCode = "request_signature_header_malformed"
 
-	// CodeTargetURIMalformed — the received request URL cannot be represented
-	// by the AdCP @target-uri canonicalization rules.
+	// CodeTargetURIMalformed — the received request URL, or the Host header the
+	// @authority component derives from, cannot be represented by the AdCP
+	// @target-uri canonicalization rules. Both request-signing profiles report
+	// it; the legacy profile reported CodeHeaderMalformed before AdCP 3.3. The
+	// webhook-signing error table has no such code: a webhook receiver reports
+	// a malformed request URL as CodeHeaderMalformed, as before, and a malformed
+	// Host authority as webhook_signature_header_malformed on the wire.
 	CodeTargetURIMalformed ErrorCode = "request_target_uri_malformed"
 
 	// CodeParamsIncomplete — one of created/expires/nonce/keyid/alg/tag is
@@ -119,6 +124,11 @@ type Error struct {
 	Code    ErrorCode
 	Detail  string
 	Wrapped error
+
+	// hardUnderObserveOnly makes MiddlewareOptions.ObserveOnly reject the
+	// request even though Code is not CodeHeaderMalformed. It marks the
+	// failures the verifier reported as CodeHeaderMalformed before AdCP 3.3.
+	hardUnderObserveOnly bool
 }
 
 func (e *Error) Error() string {
@@ -136,6 +146,10 @@ func (e *Error) Unwrap() error { return e.Wrapped }
 // "webhook_signature_" so the wire taxonomy matches adcontextprotocol/adcp#2423.
 // A zero-value Profile is treated as ProfileRequestSigning.
 //
+// The webhook-signing error table has no request_target_uri_malformed code, so
+// CodeTargetURIMalformed is emitted under a non-request profile as
+// webhook_signature_header_malformed.
+//
 // Middleware callers emit WireCode in WWW-Authenticate; the Go-level Code
 // constants stay stable so callers can still switch on them with errors.As.
 func (e *Error) WireCode(profile Profile) string {
@@ -144,6 +158,9 @@ func (e *Error) WireCode(profile Profile) string {
 		return code
 	}
 	const legacy = "request_signature_"
+	if e.Code == CodeTargetURIMalformed {
+		return profile.ErrorPrefix + "header_malformed"
+	}
 	if strings.HasPrefix(code, legacy) {
 		return profile.ErrorPrefix + code[len(legacy):]
 	}
@@ -167,4 +184,31 @@ func AsError(err error) *Error {
 		return e
 	}
 	return nil
+}
+
+// canonicalizationError reports a request URL (requestURL) or a Host authority
+// that @target-uri canonicalization refuses, for profile.
+//
+// Before AdCP 3.3 the verifier reported a malformed request URL as
+// CodeHeaderMalformed except under the RFC 8941 profile, and MiddlewareOptions.
+// ObserveOnly rejects CodeHeaderMalformed. The 3.3.7 vectors grade the legacy
+// profile's case as request_target_uri_malformed, so that profile now reports
+// CodeTargetURIMalformed and keeps the ObserveOnly rejection through
+// hardUnderObserveOnly. The webhook profile has no such code and keeps
+// CodeHeaderMalformed. The RFC 8941 profile keeps passing under ObserveOnly.
+// A malformed Host authority was never rejected before, so it passes under
+// ObserveOnly on every profile.
+func canonicalizationError(profile Profile, detail string, cause error, requestURL bool) *Error {
+	e := wrapError(CodeTargetURIMalformed, detail, cause)
+	if !requestURL {
+		return e
+	}
+	switch {
+	case profile.Tag == ProfileWebhookSigning.Tag:
+		e.Code = CodeHeaderMalformed
+	case profile.BinaryEncoding != BinaryEncodingRFC8941:
+		e.hardUnderObserveOnly = true
+	}
+
+	return e
 }

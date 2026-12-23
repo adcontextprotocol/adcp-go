@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Each fixture validates against its AdCP 3.2.2 schema: the schemas' own
+// Each fixture validates against its schema in the pinned bundle: the schemas' own
 // examples (one result per result_kind and the request), a warning carrying
 // the required field, a macro resolution result, and a warning on a pass whose
 // field, expected, predicted and retry_with hold zero, false and object values.

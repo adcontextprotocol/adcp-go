@@ -183,6 +183,12 @@ func buildRequestForVector(t *testing.T, v Vector) *http.Request {
 	for name, val := range v.Request.Headers {
 		req.Header.Set(name, val)
 	}
+	// A server populates Request.Host from the Host header; a client-built
+	// request ignores a Host entry in Header. Carry it over so a vector with a
+	// Host header that differs from the URL is judged the way a server sees it.
+	if host := req.Header.Get("Host"); host != "" {
+		req.Host = host
+	}
 	return req
 }
 

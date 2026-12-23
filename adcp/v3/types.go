@@ -50,6 +50,8 @@ type CapabilitiesData struct {
 	Context                 any                            `json:"context,omitempty"`
 	Ext                     any                            `json:"ext,omitempty"`
 	WholesaleFeedWebhooks   *WholesaleFeedWebhooksCaps     `json:"wholesale_feed_webhooks,omitempty"`
+	BusinessCalendars       []BusinessCalendar             `json:"business_calendars,omitempty"`
+	SecurityProfiles        []string                       `json:"security_profiles,omitempty"`
 }
 
 type ADCPVersion struct {
@@ -75,17 +77,20 @@ type IdempotencyCaps struct {
 // AccountCapabilities describes how accounts are established and billed.
 // supported_billing is required when present.
 type AccountCapabilities struct {
-	RequireOperatorAuth           *bool    `json:"require_operator_auth,omitempty"`
-	AuthorizationEndpoint         string   `json:"authorization_endpoint,omitempty"`
-	SupportedBilling              []string `json:"supported_billing"`
-	RequiredForProducts           *bool    `json:"required_for_products,omitempty"`
-	AccountFinancials             *bool    `json:"account_financials,omitempty"`
-	Sandbox                       *bool    `json:"sandbox,omitempty"`
-	SupportedAccountCurrencyModes []string `json:"supported_account_currency_modes,omitempty"`
-	Timezone                      any      `json:"timezone,omitempty"`
-	Notifications                 any      `json:"notifications,omitempty"`
-	ChangeFeed                    any      `json:"change_feed,omitempty"`
-	IdentityUpdates               any      `json:"identity_updates,omitempty"`
+	RequireOperatorAuth           *bool            `json:"require_operator_auth,omitempty"`
+	AuthorizationEndpoint         string           `json:"authorization_endpoint,omitempty"`
+	SupportedBilling              []string         `json:"supported_billing"`
+	RequiredForProducts           *bool            `json:"required_for_products,omitempty"`
+	AccountFinancials             *bool            `json:"account_financials,omitempty"`
+	Sandbox                       *bool            `json:"sandbox,omitempty"`
+	SupportedAccountCurrencyModes []string         `json:"supported_account_currency_modes,omitempty"`
+	Timezone                      any              `json:"timezone,omitempty"`
+	Notifications                 any              `json:"notifications,omitempty"`
+	ChangeFeed                    any              `json:"change_feed,omitempty"`
+	IdentityUpdates               any              `json:"identity_updates,omitempty"`
+	AgentOnboarding               *AgentOnboarding `json:"agent_onboarding,omitempty"`
+	// StableAccountID is deprecated since 3.3.0.
+	StableAccountID *bool `json:"stable_account_id,omitempty"`
 }
 
 // MediaBuyCapabilities is the media_buy protocol capability block.
@@ -117,11 +122,16 @@ type MediaBuyCapabilities struct {
 	VendorMetricOptimization     *MediaBuyVendorMetricOptimizationCaps `json:"vendor_metric_optimization,omitempty"`
 	ConversionTracking           *ConversionTrackingCaps               `json:"conversion_tracking,omitempty"`
 	FrequencyCapping             *FrequencyCappingCaps                 `json:"frequency_capping,omitempty"`
-	AggregateFrequencyCapping    *MediaBuyFrequencyCapCapability        `json:"aggregate_frequency_capping,omitempty"`
+	AggregateFrequencyCapping    *MediaBuyFrequencyCapCapability       `json:"aggregate_frequency_capping,omitempty"`
 	BudgetCapping                any                                   `json:"budget_capping,omitempty"`
 	ContentStandards             *ContentStandardsCaps                 `json:"content_standards,omitempty"`
 	Portfolio                    *PortfolioCaps                        `json:"portfolio,omitempty"`
 	ReportingDelivery            any                                   `json:"reporting_delivery,omitempty"`
+	EventSourceArchive           *bool                                 `json:"event_source_archive,omitempty"`
+	IssueReporting               *bool                                 `json:"issue_reporting,omitempty"`
+	SupportsExclusiveProductIDs  *bool                                 `json:"supports_exclusive_product_ids,omitempty"`
+	SupportedDeliveryTypes       []DeliveryType                        `json:"supported_delivery_types,omitempty"`
+	SupportedMatchKeys           []MatchKey                            `json:"supported_match_keys,omitempty"`
 }
 
 type MediaBuyVendorMetricOptimizationCaps struct {
@@ -231,12 +241,16 @@ type KeywordMatchCaps struct {
 }
 
 // AudienceTargetingCaps describes audience matching capabilities.
-// supported_identifier_types and minimum_audience_size are required when present.
+// supported_identifier_types and minimum_audience_size are required only when
+// the seller accepts inline member push (3.3); a seller that takes datasets
+// alone leaves them out. Both have a lower bound of 1 in every bundle, so the
+// omitempty a zero value now gets only drops what no bundle accepted: a null
+// list, an empty list and a minimum of 0.
 type AudienceTargetingCaps struct {
-	SupportedIdentifierTypes   []string              `json:"supported_identifier_types"`
+	SupportedIdentifierTypes   []string              `json:"supported_identifier_types,omitempty"`
 	SupportsPlatformCustomerID *bool                 `json:"supports_platform_customer_id,omitempty"`
 	SupportedUIDTypes          []string              `json:"supported_uid_types,omitempty"`
-	MinimumAudienceSize        int                   `json:"minimum_audience_size"`
+	MinimumAudienceSize        int                   `json:"minimum_audience_size,omitempty"`
 	SupportedActivationMethods []string              `json:"supported_activation_methods,omitempty"`
 	MatchingLatencyHours       *MatchingLatencyRange `json:"matching_latency_hours,omitempty"`
 }
@@ -288,19 +302,22 @@ type ContentStandardsCaps struct {
 // PortfolioCaps describes the seller's inventory portfolio.
 // publisher_domains is required when present.
 type PortfolioCaps struct {
-	PublisherDomains    []string `json:"publisher_domains"`
-	PrimaryChannels     []string `json:"primary_channels,omitempty"`
-	PrimaryCountries    []string `json:"primary_countries,omitempty"`
-	Description         string   `json:"description,omitempty"`
-	AdvertisingPolicies string   `json:"advertising_policies,omitempty"`
+	PublisherDomains         []string `json:"publisher_domains"`
+	PrimaryChannels          []string `json:"primary_channels,omitempty"`
+	PrimaryCountries         []string `json:"primary_countries,omitempty"`
+	Description              string   `json:"description,omitempty"`
+	AdvertisingPolicies      string   `json:"advertising_policies,omitempty"`
+	PublisherDomainsComplete *bool    `json:"publisher_domains_complete,omitempty"`
 }
 
 // SignalsCapabilities is the signals protocol capability block.
 type SignalsCapabilities struct {
-	DataProviderDomains []string        `json:"data_provider_domains,omitempty"`
-	DiscoveryModes      []string        `json:"discovery_modes,omitempty"`
-	AnonymousDiscovery  *bool           `json:"anonymous_discovery,omitempty"`
-	Features            map[string]bool `json:"features,omitempty"`
+	DataProviderDomains         []string               `json:"data_provider_domains,omitempty"`
+	DiscoveryModes              []string               `json:"discovery_modes,omitempty"`
+	AnonymousDiscovery          *bool                  `json:"anonymous_discovery,omitempty"`
+	Features                    map[string]bool        `json:"features,omitempty"`
+	DataProviderDomainsComplete *bool                  `json:"data_provider_domains_complete,omitempty"`
+	DeliveryMethods             []SignalDeliveryMethod `json:"delivery_methods,omitempty"`
 }
 
 // GovernanceCapabilities is the governance protocol capability block.
@@ -309,6 +326,7 @@ type GovernanceCapabilities struct {
 	PropertyFeatures      []GovernanceFeature `json:"property_features,omitempty"`
 	CreativeFeatures      []GovernanceFeature `json:"creative_features,omitempty"`
 	AggregationWindowDays int                 `json:"aggregation_window_days,omitempty"`
+	SupportsBudgetPeriods *bool               `json:"supports_budget_periods,omitempty"`
 }
 
 // GovernanceFeature describes a score/rating/certification the agent provides.
@@ -418,23 +436,29 @@ type BrandCapabilities struct {
 
 // CreativeCapabilities is the creative protocol capability block.
 type CreativeCapabilities struct {
-	SupportsCompliance        *bool                     `json:"supports_compliance,omitempty"`
-	HasCreativeLibrary        *bool                     `json:"has_creative_library,omitempty"`
-	SupportsRevisions         *bool                     `json:"supports_revisions,omitempty"`
-	SupportsGeneration        *bool                     `json:"supports_generation,omitempty"`
-	SupportsTransformation    *bool                     `json:"supports_transformation,omitempty"`
-	RepresentationResolution  any                       `json:"representation_resolution,omitempty"`
-	SupportsTransformers      *bool                     `json:"supports_transformers,omitempty"`
-	SupportsRefinement        *bool                     `json:"supports_refinement,omitempty"`
-	SupportsEvaluator         *bool                     `json:"supports_evaluator,omitempty"`
-	SupportsSpendControls     *bool                     `json:"supports_spend_controls,omitempty"`
-	RefinableRetentionSeconds *int                      `json:"refinable_retention_seconds,omitempty"`
-	Multiplicity              *CreativeMultiplicityCaps `json:"multiplicity,omitempty"`
-	SupportedFormats          []CreativeSupportedFormat `json:"supported_formats,omitempty"`
-	Preview                   any                       `json:"preview,omitempty"`
-	Localization              any                       `json:"localization,omitempty"`
-	BillsThroughAdcp          *bool                     `json:"bills_through_adcp,omitempty"`
-	CanonicalCatalogVersion   string                    `json:"canonical_catalog_version,omitempty"`
+	SupportsCompliance                *bool                     `json:"supports_compliance,omitempty"`
+	HasCreativeLibrary                *bool                     `json:"has_creative_library,omitempty"`
+	SupportsRevisions                 *bool                     `json:"supports_revisions,omitempty"`
+	SupportsGeneration                *bool                     `json:"supports_generation,omitempty"`
+	SupportsTransformation            *bool                     `json:"supports_transformation,omitempty"`
+	RepresentationResolution          any                       `json:"representation_resolution,omitempty"`
+	SupportsTransformers              *bool                     `json:"supports_transformers,omitempty"`
+	SupportsRefinement                *bool                     `json:"supports_refinement,omitempty"`
+	SupportsEvaluator                 *bool                     `json:"supports_evaluator,omitempty"`
+	SupportsSpendControls             *bool                     `json:"supports_spend_controls,omitempty"`
+	RefinableRetentionSeconds         *int                      `json:"refinable_retention_seconds,omitempty"`
+	Multiplicity                      *CreativeMultiplicityCaps `json:"multiplicity,omitempty"`
+	SupportedFormats                  []CreativeSupportedFormat `json:"supported_formats,omitempty"`
+	Preview                           any                       `json:"preview,omitempty"`
+	Localization                      any                       `json:"localization,omitempty"`
+	BillsThroughAdcp                  *bool                     `json:"bills_through_adcp,omitempty"`
+	CanonicalCatalogVersion           string                    `json:"canonical_catalog_version,omitempty"`
+	StableCreativeIDs                 *bool                     `json:"stable_creative_ids,omitempty"`
+	SupportsAssignmentLandingPage     *bool                     `json:"supports_assignment_landing_page,omitempty"`
+	SupportsAssignmentMerge           *bool                     `json:"supports_assignment_merge,omitempty"`
+	SupportsAssignmentTrackers        *bool                     `json:"supports_assignment_trackers,omitempty"`
+	SupportsProvenance                *bool                     `json:"supports_provenance,omitempty"`
+	SupportsRegistryPolicyEnforcement *bool                     `json:"supports_registry_policy_enforcement,omitempty"`
 }
 
 // CreativeMultiplicityCaps declares pre-call build_creative fan-out
@@ -467,6 +491,8 @@ type RequestSigningCapabilities struct {
 	ProtocolMethodsSupportedFor []string `json:"protocol_methods_supported_for,omitempty"`
 	ProtocolMethodsWarnFor      []string `json:"protocol_methods_warn_for,omitempty"`
 	ProtocolMethodsRequiredFor  []string `json:"protocol_methods_required_for,omitempty"`
+	OperationSources            []string `json:"operation_sources,omitempty"`
+	Profiles                    []string `json:"profiles,omitempty"`
 }
 
 // WebhookSigningCapabilities declares RFC 9421 webhook-signature policy —
@@ -474,11 +500,12 @@ type RequestSigningCapabilities struct {
 // RequestSigning. Profile is a closed enum ("adcp/webhook-signing/v1"); the
 // value MUST match the tag= on the on-wire Signature-Input header.
 type WebhookSigningCapabilities struct {
-	Supported                   bool     `json:"supported"`
-	Profile                     string   `json:"profile,omitempty"`
-	Algorithms                  []string `json:"algorithms,omitempty"`
-	LegacyHMACFallback          *bool    `json:"legacy_hmac_fallback,omitempty"`
-	DeliveryRetryHorizonSeconds *int     `json:"delivery_retry_horizon_seconds,omitempty"`
+	Supported                   bool                    `json:"supported"`
+	Profile                     string                  `json:"profile,omitempty"`
+	Algorithms                  []string                `json:"algorithms,omitempty"`
+	LegacyHMACFallback          *bool                   `json:"legacy_hmac_fallback,omitempty"`
+	DeliveryRetryHorizonSeconds *int                    `json:"delivery_retry_horizon_seconds,omitempty"`
+	Profiles                    []WebhookSigningProfile `json:"profiles,omitempty"`
 }
 
 // IdentityCapabilities declares operator identity posture — key-scoping and
@@ -594,21 +621,25 @@ type PublisherPropertySelector struct {
 }
 
 type AccountResult struct {
-	AccountID    string          `json:"account_id"`
-	Brand        *BrandReference `json:"brand,omitempty"`
-	Operator     string          `json:"operator,omitempty"`
-	Action       string          `json:"action"`
-	Status       string          `json:"status"`
-	AccountScope string          `json:"account_scope,omitempty"`
-	Setup        *AccountSetup   `json:"setup,omitempty"`
-	PaymentTerms string          `json:"payment_terms,omitempty"`
-	Billing      string          `json:"billing,omitempty"`
+	AccountID    string                   `json:"account_id"`
+	Brand        *BrandReference          `json:"brand,omitempty"`
+	Operator     string                   `json:"operator,omitempty"`
+	Action       string                   `json:"action"`
+	Status       string                   `json:"status"`
+	AccountScope string                   `json:"account_scope,omitempty"`
+	Setup        *AccountSetup            `json:"setup,omitempty"`
+	PaymentTerms string                   `json:"payment_terms,omitempty"`
+	Billing      string                   `json:"billing,omitempty"`
+	RequestID    string                   `json:"request_id,omitempty"`
+	Resolution   AccountRequestResolution `json:"resolution,omitempty"`
 }
 
 type AccountSetup struct {
-	URL       string `json:"url,omitempty"`
-	Message   string `json:"message"`
-	ExpiresAt string `json:"expires_at,omitempty"`
+	URL       string             `json:"url,omitempty"`
+	Message   string             `json:"message"`
+	ExpiresAt string             `json:"expires_at,omitempty"`
+	Kind      PendingActionKind  `json:"kind,omitempty"`
+	WaitingOn PendingActionParty `json:"waiting_on,omitempty"`
 }
 
 type GovernanceResult struct {
@@ -1254,17 +1285,22 @@ type MediaBuyData struct {
 	// ConfirmedAt is when the seller committed the buy. Empty means not yet
 	// confirmed (deferred or manual approval) and encodes as null: the schema
 	// requires the key and allows null. MarshalJSON writes it.
-	ConfirmedAt      string                    `json:"confirmed_at"`
-	Cancellation     any                       `json:"cancellation,omitempty"`
-	CreativeDeadline string                    `json:"creative_deadline,omitempty"`
-	Revision         int                       `json:"revision,omitempty"`
-	CreatedAt        string                    `json:"created_at,omitempty"`
-	UpdatedAt        string                    `json:"updated_at,omitempty"`
-	ValidActions     []string                  `json:"valid_actions,omitempty"`
-	History          []MediaBuyHistoryEntry    `json:"history,omitempty"`
-	Packages         []PackageStatus           `json:"packages"`
-	Context          any                       `json:"context,omitempty"`
-	Ext              any                       `json:"ext,omitempty"`
+	ConfirmedAt             string                 `json:"confirmed_at"`
+	Cancellation            any                    `json:"cancellation,omitempty"`
+	CreativeDeadline        string                 `json:"creative_deadline,omitempty"`
+	Revision                int                    `json:"revision,omitempty"`
+	CreatedAt               string                 `json:"created_at,omitempty"`
+	UpdatedAt               string                 `json:"updated_at,omitempty"`
+	ValidActions            []string               `json:"valid_actions,omitempty"`
+	History                 []MediaBuyHistoryEntry `json:"history,omitempty"`
+	Packages                []PackageStatus        `json:"packages"`
+	Context                 any                    `json:"context,omitempty"`
+	Ext                     any                    `json:"ext,omitempty"`
+	CancellationEffectiveAt string                 `json:"cancellation_effective_at,omitempty"`
+	CompletedAt             string                 `json:"completed_at,omitempty"`
+	ExpectedConfirmationAt  string                 `json:"expected_confirmation_at,omitempty"`
+	LineageReason           MediaBuyLineageReason  `json:"lineage_reason,omitempty"`
+	PredecessorMediaBuyID   string                 `json:"predecessor_media_buy_id,omitempty"`
 }
 
 // ImpairmentTransition records the resource status change that opened an
@@ -1395,9 +1431,15 @@ func (p PackageStatus) MarshalJSON() ([]byte, error) {
 }
 
 type PackageCreativeApproval struct {
-	CreativeID      string `json:"creative_id"`
-	ApprovalStatus  string `json:"approval_status"`
-	RejectionReason string `json:"rejection_reason,omitempty"`
+	CreativeID         string `json:"creative_id"`
+	ApprovalStatus     string `json:"approval_status"`
+	RejectionReason    string `json:"rejection_reason,omitempty"`
+	ApprovalStatusAsOf string `json:"approval_status_as_of,omitempty"`
+	LandingPageURL     string `json:"landing_page_url,omitempty"`
+	// InstallmentRefs and Trackers are pointers to slices so that the struct stays
+	// comparable, as it was before they were added; nil omits the field.
+	InstallmentRefs *[]CanonicalInstallmentRef `json:"installment_refs,omitempty"`
+	Trackers        *[]AssignmentTracker       `json:"trackers,omitempty"`
 }
 
 type PackageSnapshot struct {
@@ -1459,11 +1501,12 @@ type AssetSlot struct {
 }
 
 type CreativeResult struct {
-	CreativeID      string   `json:"creative_id"`
-	Action          string   `json:"action"`
-	Status          string   `json:"status,omitempty"`
-	RejectionReason string   `json:"rejection_reason,omitempty"`
-	Errors          []string `json:"errors,omitempty"`
+	CreativeID      string                `json:"creative_id"`
+	Action          string                `json:"action"`
+	Status          string                `json:"status,omitempty"`
+	RejectionReason string                `json:"rejection_reason,omitempty"`
+	Errors          []string              `json:"errors,omitempty"`
+	StagedUpdate    *CreativeStagedUpdate `json:"staged_update,omitempty"`
 }
 
 type CreativeListItem struct {
@@ -1598,14 +1641,22 @@ type SignalPricing = VendorPricingOption
 // Do not mix variant-specific fields — schema validators accept it because
 // additionalProperties=true, but the result is semantically wrong.
 type Deployment struct {
-	Type                               string         `json:"type"`
-	Platform                           string         `json:"platform,omitempty"`
-	AgentURL                           string         `json:"agent_url,omitempty"`
-	Account                            string         `json:"account,omitempty"`
-	IsLive                             *bool          `json:"is_live,omitempty"`
-	ActivationKey                      *ActivationKey `json:"activation_key,omitempty"`
-	DeployedAt                         string         `json:"deployed_at,omitempty"`
-	EstimatedActivationDurationMinutes int            `json:"estimated_activation_duration_minutes,omitempty"`
+	Type                               string                 `json:"type"`
+	Platform                           string                 `json:"platform,omitempty"`
+	AgentURL                           string                 `json:"agent_url,omitempty"`
+	Account                            string                 `json:"account,omitempty"`
+	IsLive                             *bool                  `json:"is_live,omitempty"`
+	ActivationKey                      *ActivationKey         `json:"activation_key,omitempty"`
+	DeployedAt                         string                 `json:"deployed_at,omitempty"`
+	EstimatedActivationDurationMinutes int                    `json:"estimated_activation_duration_minutes,omitempty"`
+	AudienceSize                       *AudienceSize          `json:"audience_size,omitempty"`
+	Delivery                           *AudienceSourceRef     `json:"delivery,omitempty"`
+	DeliveryError                      *AdcpError             `json:"delivery_error,omitempty"`
+	DeliveryStatus                     SignalDeliveryStatus   `json:"delivery_status,omitempty"`
+	EffectiveMatchRate                 *float64               `json:"effective_match_rate,omitempty"`
+	MatchRateBasis                     AudienceMatchRateBasis `json:"match_rate_basis,omitempty"`
+	MatchStatus                        AudienceStatus         `json:"match_status,omitempty"`
+	MatchedCount                       *int                   `json:"matched_count,omitempty"`
 }
 
 type ActivationKey struct {
@@ -1626,6 +1677,8 @@ type EventSourceResult struct {
 	EventSourceID string            `json:"event_source_id"`
 	Action        string            `json:"action"`
 	Setup         *EventSourceSetup `json:"setup,omitempty"`
+	Archived      *bool             `json:"archived,omitempty"`
+	PlatformID    string            `json:"platform_id,omitempty"`
 }
 
 // EventSourceSetup provides integration instructions for an event source.
@@ -1904,6 +1957,7 @@ type ReportingConsumerStatus struct {
 	SellerLedgerSnapshotID        string                        `json:"seller_ledger_snapshot_id,omitempty"`
 	SellerLedgerAsOf              string                        `json:"seller_ledger_as_of,omitempty"`
 	RecordedAt                    string                        `json:"recorded_at,omitempty"`
+	OfferingID                    string                        `json:"offering_id,omitempty"`
 }
 
 // ReportingStatusResult is one entry in the sync_reporting_status response.
@@ -2000,11 +2054,11 @@ func ReportingReceiptFailedResult(receiptID string, errors ...AdcpError) Reporti
 }
 
 // ValidateInputWarning is a non-blocking validate_input observation. The schema
-// gives warnings "the same item shape as violations" and requires `rule` and
-// `field`, but declares only `rule`, `expected` and `predicted` under
-// properties, so a generated struct would drop `field`. It takes the violation
-// shape the schema names, which carries `field` and `retry_with`. Decoding is
-// therefore stricter than the warnings schema alone: a non-string `field` or a
-// non-object `retry_with`, which that schema leaves untyped or undeclared, is
-// rejected as it is for a violation.
+// gives warnings "the same item shape as violations": `rule` and `field` are
+// required, `expected` and `predicted` optional. It takes the violation shape
+// the schema names, which also carries `retry_with`, so a caller that reads
+// `retry_with` from a warning keeps compiling. Decoding is therefore stricter
+// than the warnings schema alone: a non-string `field` or a non-object
+// `retry_with`, which that schema leaves untyped or undeclared, is rejected as
+// it is for a violation.
 type ValidateInputWarning ValidateInputViolation
