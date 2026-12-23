@@ -12,6 +12,7 @@
 package urlcanon
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"strings"
@@ -22,12 +23,14 @@ import (
 //
 //  1. Lowercase scheme.
 //  2. Lowercase host; IDN → Punycode (url.Parse handles Punycode already).
+//     An IPv6 zone identifier is rejected.
 //  3. Strip userinfo.
 //  4. Strip default ports (:443 for https, :80 for http).
 //  5. remove_dot_segments on path; empty path with authority becomes "/".
 //  6. Normalize percent-encoding: decode unreserved octets, uppercase the
 //     hex of reserved ones.
-//  7. Preserve query byte-for-byte.
+//  7. Preserve query byte-for-byte, including a trailing "?" with an empty
+//     query.
 //  8. Strip fragment.
 //
 // rawURL is the URL as received on the wire. For outgoing signed requests the
@@ -48,6 +51,12 @@ func Canonicalize(rawURL string) (string, error) {
 	if err := validateASCIIHost(host); err != nil {
 		return "", err
 	}
+	// url.Parse decodes %25 in a host to a bare "%". That is how an IPv6 zone
+	// identifier ([fe80::1%25eth0]) arrives: it is local to one machine and
+	// cannot identify an endpoint. No DNS name contains "%" either.
+	if strings.Contains(host, "%") {
+		return "", errors.New("host must not contain a zone identifier or percent sign")
+	}
 	host = strings.ToLower(host)
 	port := u.Port()
 	authority := BracketIfIPv6(host)
@@ -67,7 +76,9 @@ func Canonicalize(rawURL string) (string, error) {
 	}
 
 	canonical := scheme + "://" + authority + normalizedPath
-	if u.RawQuery != "" {
+	// ForceQuery marks a trailing "?" with an empty query, which is distinct
+	// from no "?" at all.
+	if u.RawQuery != "" || u.ForceQuery {
 		canonical += "?" + u.RawQuery
 	}
 	// Fragment intentionally dropped.
