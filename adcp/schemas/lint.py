@@ -802,7 +802,13 @@ def optional_numeric_pointer_candidate(json_name, prop, required_set):
 
 
 def optional_bool_pointer_candidate(json_name, prop, required_set):
-    """Return True when an optional boolean must preserve explicit false."""
+    """Return True when an optional boolean must preserve explicit false.
+
+    Unlike optional numbers (OPTIONAL_NUMERIC_SCALAR_OK), booleans have no
+    waiver list, on purpose. If false and omission mean the same for a field,
+    clarify the upstream schema instead of adding an exception here. See
+    "Optional Scalar Policy" in docs/sdk-typing-policy.md.
+    """
     if json_name in required_set:
         return False
     return prop.get('type') == 'boolean'
