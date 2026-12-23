@@ -130,3 +130,34 @@ func TestReportingPeriodTimezoneThroughDeliveryData(t *testing.T) {
 	require.NoError(t, err)
 	require.JSONEq(t, string(raw), string(out))
 }
+
+func TestSignalFiltersRoundTrip(t *testing.T) {
+	const ref = "core/signal-filters.json"
+
+	f := requireRoundTrip[SignalFilters](t, ref,
+		`{"max_cpm":5,"max_percent":10,"data_providers":["dp"],"ext":{"platform_x":{"tier":"gold"}}}`)
+	require.Equal(t, []string{"dp"}, f.DataProviders)
+	require.Equal(t, 10.0, *f.MaxPercent)
+
+	t.Run("explicit zero max_percent survives", func(t *testing.T) {
+		f := requireRoundTrip[SignalFilters](t, ref, `{"max_percent":0}`)
+		require.NotNil(t, f.MaxPercent)
+	})
+
+	t.Run("omitted stays omitted", func(t *testing.T) {
+		requireRoundTrip[SignalFilters](t, ref, `{}`)
+	})
+}
+
+func TestResolvedCollectionIdentityRoundTrip(t *testing.T) {
+	const ref = "collection/get-collection-list-response.json#/properties/collections/items"
+
+	c := requireRoundTrip[ResolvedCollection](t, ref,
+		`{"publisher_domain":"publisher.example","collection_id":"c1","name":"n"}`)
+	require.Equal(t, "publisher.example", c.PublisherDomain)
+	require.Equal(t, "c1", c.CollectionID)
+
+	t.Run("omitted stays omitted", func(t *testing.T) {
+		requireRoundTrip[ResolvedCollection](t, ref, `{"name":"n"}`)
+	})
+}
