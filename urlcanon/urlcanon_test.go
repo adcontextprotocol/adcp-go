@@ -20,6 +20,9 @@ func TestCanonicalize(t *testing.T) {
 		{"dot segment collapse", "https://seller.example.com/adcp/./create_media_buy", "https://seller.example.com/adcp/create_media_buy"},
 		{"dot-dot", "https://seller.example.com/a/b/../c", "https://seller.example.com/a/c"},
 		{"preserve query byte order", "https://seller.example.com/x?b=2&a=1&c=3", "https://seller.example.com/x?b=2&a=1&c=3"},
+		{"preserve trailing empty query", "https://seller.example.com/p?", "https://seller.example.com/p?"},
+		{"empty path with empty query", "https://seller.example.com?", "https://seller.example.com/?"},
+		{"empty query before fragment", "https://seller.example.com/p?#frag", "https://seller.example.com/p?"},
 		{"uppercase percent hex", "https://seller.example.com/adcp/resource/%e2%98%83/item", "https://seller.example.com/adcp/resource/%E2%98%83/item"},
 		{"strip userinfo", "https://user:pass@seller.example.com/x", "https://seller.example.com/x"},
 		{"strip fragment", "https://seller.example.com/x#frag", "https://seller.example.com/x"},
@@ -45,6 +48,17 @@ func TestCanonicalizeRejectsNonASCII(t *testing.T) {
 	// Raw U-label — caller MUST convert to A-label first.
 	_, err := Canonicalize("https://例え.example/x")
 	require.Error(t, err)
+}
+
+func TestCanonicalizeRejectsPercentInHost(t *testing.T) {
+	for _, in := range []string{
+		"https://[fe80::1%25eth0]/p",
+		"https://[fe80::1%25eth0]:8443/p",
+		"https://seller%25.example.com/p",
+	} {
+		_, err := Canonicalize(in)
+		require.Error(t, err, "input %q", in)
+	}
 }
 
 func TestRemoveDotSegments(t *testing.T) {
