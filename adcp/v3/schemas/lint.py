@@ -310,9 +310,6 @@ KNOWN_SCHEMA_GAPS = {
             'name', 'seller_id', 'surface', 'value_currencies',
         ),
     },
-    'GovernanceResult': {
-        'missing_in_go': _owned(GENERATED_TYPES, 'errors'),
-    },
     'MediaBuyData': {
         'missing_in_go': _owned(
             GENERATED_TYPES,
@@ -354,12 +351,6 @@ KNOWN_SCHEMA_GAPS = {
         'missing_in_go': _owned(GENERATED_TYPES, 'observed_control_totals'),
         # omitempty drops a nil observed_row_count, which the schema requires.
         'required_with_omitempty': _owned(GENERATED_TYPES, 'observed_row_count'),
-    },
-    'ResolvedCollection': {
-        'missing_in_go': _owned(GENERATED_TYPES, 'collection_id', 'publisher_domain'),
-    },
-    'SignalFilters': {
-        'missing_in_go': _owned(GENERATED_TYPES, 'data_providers', 'ext', 'max_percent'),
     },
     'SimulationResult': {
         'missing_in_go': _owned(GENERATED_TYPES, 'context', 'ext'),
