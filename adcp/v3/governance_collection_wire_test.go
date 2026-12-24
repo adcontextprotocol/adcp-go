@@ -158,8 +158,21 @@ func TestGovernanceResultDropsAgentAuthentication(t *testing.T) {
 	// The caller's slice is not rewritten.
 	require.NotNil(t, res.GovernanceAgents[0].Authentication)
 
-	empty, _ := marshalWire(t, GovernanceResult{Account: &GovernanceAccount{AccountID: "acct-1"}, Status: "failed"})
-	require.JSONEq(t, `{"account":{"account_id":"acct-1"},"status":"failed","governance_agents":null}`, empty)
+}
+
+// A failed result must carry errors and must not carry governance_agents, not
+// even as null.
+func TestGovernanceResultFailedCarriesErrors(t *testing.T) {
+	raw, wire := marshalWire(t, GovernanceResult{
+		Account: &GovernanceAccount{AccountID: "acct-1"},
+		Status:  "failed",
+		Errors:  []AdcpError{{"code": "ACCOUNT_NOT_FOUND", "message": "account not found"}},
+	})
+	assertSchemaValid(t, govResponseItem, []byte(raw))
+	require.NotContains(t, wire, "governance_agents")
+
+	r := requireRoundTrip[GovernanceResult](t, govResponseItem, raw)
+	require.Equal(t, "ACCOUNT_NOT_FOUND", r.Errors[0]["code"])
 }
 
 func TestGovernanceAccountInputRoundTrip(t *testing.T) {

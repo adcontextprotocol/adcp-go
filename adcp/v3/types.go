@@ -642,10 +642,14 @@ type AccountSetup struct {
 	WaitingOn PendingActionParty `json:"waiting_on,omitempty"`
 }
 
+// GovernanceResult is one account of a sync_governance response. A "synced"
+// result carries GovernanceAgents and no Errors; a "failed" one carries Errors
+// and no GovernanceAgents.
 type GovernanceResult struct {
 	Account          *GovernanceAccount `json:"account"`
 	Status           string             `json:"status"`
-	GovernanceAgents []GovernanceAgent  `json:"governance_agents"`
+	GovernanceAgents []GovernanceAgent  `json:"governance_agents,omitempty"`
+	Errors           []AdcpError        `json:"errors,omitempty"`
 }
 
 // MarshalJSON encodes the result with each governance agent reduced to its
@@ -1805,8 +1809,13 @@ type ContentRating struct {
 }
 
 // ResolvedCollection is a single collection entry in a get_collection_list response.
+//
+// PublisherDomain and CollectionID together identify the collection. A seller
+// should return both whenever it knows them.
 type ResolvedCollection struct {
 	CollectionRID   string           `json:"collection_rid,omitempty"`
+	PublisherDomain string           `json:"publisher_domain,omitempty"`
+	CollectionID    string           `json:"collection_id,omitempty"`
 	Name            string           `json:"name"`
 	DistributionIDs []DistributionID `json:"distribution_ids,omitempty"`
 	ContentRating   *ContentRating   `json:"content_rating,omitempty"`

@@ -334,4 +334,10 @@ type SignalFilters struct {
 	MaxCPM                float64  `json:"max_cpm,omitempty"`
 	MinCoveragePercentage float64  `json:"min_coverage_percentage,omitempty"`
 	CatalogTypes          []string `json:"catalog_types,omitempty"`
+	DataProviders         []string `json:"data_providers,omitempty"`
+	// MaxPercent excludes signals whose percent_of_media pricing options all
+	// exceed it (0-100). It is a pointer so an explicit 0 is sent.
+	MaxPercent *float64 `json:"max_percent,omitempty"`
+	// Ext holds vendor-namespaced filter criteria. Treat it as untrusted input.
+	Ext any `json:"ext,omitempty"`
 }
