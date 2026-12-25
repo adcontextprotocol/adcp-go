@@ -1,5 +1,289 @@
 # Migrating adcp-go
 
+## Behavior change: the adcp/v3 schema bundle moves from AdCP 3.2.2 to 3.3.7
+
+Every exported identifier of `adcp/v3` keeps its name and Go type. The module
+adds 53 types and 218 fields on existing types, and every new optional field
+is omitted when unset. A few existing behaviors differ, and they ship in a
+**minor** release.
+
+The module now has the AdCP 3.3 types and fields, and it still negotiates
+AdCP 3.2: `SupportedADCPVersions` and `DefaultADCPVersion` are unchanged. It
+does not advertise 3.3, but a caller can set a 3.3 field on a request. The SDK
+does not check it against the version the peer speaks: a buyer's request carries
+the field, and a seller built on `Register` decodes it and hands it to its
+handler, whatever release the request negotiated. Nothing changes by default.
+Two opt-in guards cover the fields that a 3.2 peer cannot ignore without
+committing to something else (targeting, filters, constraints, webhook
+contracts, identities; rule 4 of "What can change in a release" in AdCP's
+`docs/reference/versioning.mdx`):
+
+- `adcp.CheckRequestForVersion(req, "3.2")` returns an error wrapping
+  `adcp.ErrFieldNotInVersion` that lists each set refused field by JSON path
+  (for example `packages[].targeting_overlay.collection_lists`).
+  `adcp.DroppedFieldsForVersion(req, "3.2")` lists the set fields a 3.2 peer
+  can ignore without changing the result, such as `include_collections` or
+  `geo_value_labels`. Both return nil for 3.3 and later.
+- `adcp.Config.RefuseNewerFields` makes `Register` refuse such a request with
+  `UNSUPPORTED_FEATURE` (recovery `correctable`) when the release it negotiates
+  is below 3.3. A `3.3` pin against an agent that lists nothing above `3.2` is
+  served as `3.2`, so it is refused too.
+
+What encodes differently:
+
+- `ReportingWebhook.Authentication`, `ArtifactWebhookConfig.Authentication` and
+  `DemographicPredicate.Age` now carry `omitzero`. A zero value used to encode
+  as an object of zero values, not an empty one: `{"schemes":null,"credentials":""}`
+  for the two authentication fields and `{"include_unknown":false}` for `Age`.
+  The 3.3.7 schemas reject the authentication object (`schemes` must be an
+  array, `credentials` must not be empty). The field is now left out, so
+  `ReportingWebhook{}` encodes without `authentication` and `DemographicPredicate{}`
+  as `{}`; the latter still fails the schema, which wants `age` or `gender`,
+  as it did before.
+- `DaypartTarget` has the clock form of 3.3 (`StartTime`, `EndTime`, as
+  `HH:MM`) next to the hours form. `StartHour` and `EndHour` now carry
+  `omitempty` so that tools/list does not advertise them as required, and a
+  `MarshalJSON` writes the hours form exactly as before, hour 0 included, unless
+  `StartTime` or `EndTime` is set. Setting a field of each form is an error.
+  Before, a payload that used the clock form decoded as hours 0 and 0.
+- `AudienceTargetingCaps.SupportedIdentifierTypes` and `MinimumAudienceSize` now
+  carry `omitempty`, so a seller that supports only dataset activation can
+  leave them out, as 3.3 allows. Both had a lower bound of 1 in 3.2.2, so what
+  is left out now (a nil list, an empty list, a minimum of 0) was never valid.
+- Signing: how a request that fails `@target-uri` canonicalization is reported.
+  The 3.3.7 request-signing vectors (`negative/026-non-ascii-host`,
+  `negative/031-malformed-host-authority`) grade the legacy profile's case as
+  `request_target_uri_malformed`; the 3.2.2 vectors graded it
+  `request_signature_header_malformed`.
+  - A request URL that cannot be canonicalized: under the default (3.1)
+    profile `signing.VerifyRequestSignature` and the middleware now report
+    `request_target_uri_malformed` (`Error.Code` is `CodeTargetURIMalformed`,
+    it was `CodeHeaderMalformed`). The RFC 8941 profile already did. The
+    webhook profile is unchanged: its error table (the `webhook_signature_*`
+    taxonomy in `adcp/v3/signing/testdata/webhook-signing/README.md`) has no
+    target-uri code, so a webhook receiver still reports
+    `webhook_signature_header_malformed` with `Code` `CodeHeaderMalformed`.
+  - `MiddlewareOptions.ObserveOnly` is unchanged for that case: the default
+    and webhook profiles still reject the request, and the RFC 8941 profile
+    still lets it through unverified.
+  - New: a Host header whose `@authority` fails the same canonicalization (an
+    unbracketed IPv6 literal, a raw non-ASCII host) is rejected before the
+    signature is checked, with `request_target_uri_malformed` on the request
+    profiles and `webhook_signature_header_malformed` on the webhook profile
+    (`Code` `CodeTargetURIMalformed` on both; `WireCode` maps it for the webhook
+    prefix). Before, the verifier signed over that authority and the request
+    failed as `request_signature_invalid`. Under `ObserveOnly` it still passes
+    through unverified on every profile, as a failed signature does.
+- The 3.3 schemas compose the protocol envelope into every task response, so a
+  response without `status` no longer validates against its schema. The Go
+  response types already had `Status`; `ListProductsResponse`,
+  `CheckGovernanceResponse` and `ReportPlanOutcomeResponse` keep `omitempty` on
+  it, so building one without a status still compiles and encodes as before.
+- `report_media_buy_issue` and `request_account` join the mutating tools that
+  the idempotency middleware knows. `Register` does not register either, so
+  nothing changes until a caller registers them.
+
+New optional numbers are pointers where the schema allows 0, so that an
+explicit 0 is sent and an unset field is not: 13 fields, 5 on types that exist
+today (`DeliveryDOOHMetrics.AudienceMultiplier`, `DeliveryDOOHVenueBreakdown.Plays`,
+`Deployment.EffectiveMatchRate`, `Deployment.MatchedCount`,
+`ForecastPoint.AudienceMultiplier`) and 8 on types new in 3.3 (such as
+`LaterProposalsState.CreatedCount` and `DeliveryProjection.ProjectedSpend`).
+Fields that exist today keep their type.
+
+Three 3.3 list fields, `ProductIdentity.MatchKeys`, `ListAccountsRequest.RequestIDs`
+and `CanonicalProposal.Holds`, and two on `PackageCreativeApproval`,
+`InstallmentRefs` and `Trackers`, are pointers to slices. A slice field would
+end the comparability of a struct that callers use as a map key or compare with
+`==`. A nil pointer omits the field, and a pointer to an empty slice sends `[]`.
+
+What decoding still drops, as it did before:
+
+- A property that has no Go field. The hand-written types named in
+  `KNOWN_SCHEMA_GAPS` in `adcp/v3/schemas/lint.py` lack properties of the
+  schema, each tracked by its own issue. Not every 3.3 field has a Go field:
+  these 8 were added to `KNOWN_SCHEMA_GAPS` by this bump and have none yet:
+  `ADCPVersion.implementation`, `AccountCapabilities.requests`,
+  `CreativeCapabilities.assignment_operations`,
+  `CreativeCapabilities.live_updates`, `MediaBuyCapabilities.open_opportunities`,
+  `MediaBuyData.flight_history`, `MediaBuyHistoryEntry.origin` and
+  `PlanBudget.periods`. They are decoded without error and dropped, and a
+  caller cannot set them. `ProductFilters.signal_targeting` drops the
+  `targeting_mode` that its items carry, as it did under 3.2.2.
+- A `null` on a field typed `any` with `omitempty`, which the schema gives a
+  meaning (it clears the value): `bidding` on `ControlMediaBuyRequest`,
+  `PackageControl` and `PackageUpdate`, and `frequency_cap` on
+  `ControlMediaBuyRequest` and `UpdateMediaBuyRequest`. These fields are
+  unchanged.
+- `estimated_activation_duration_minutes` on `GetSignalsResponseSignal`
+  deployments is `number` in the schema and `int` in Go, so a fractional value
+  fails to decode. This predates 3.3.
+- Properties a peer adds to an object that 3.3 opened. 216 Go types that
+  exist at 3.2.2 have a schema that was closed there and is not closed in
+  3.3.7: `additionalProperties: false` became `true`, or every `oneOf` branch
+  or referenced file that was closed is now open. (Counted from the 3.2.2 and
+  3.3.7 bundles against the Go types of 3.2.2: 93 inline types, 87 types that
+  have a schema file of their own, and 36 hand-written types. 199 of the 216
+  change `additionalProperties` on their own schema; the other 17 are unions
+  or references whose branches or target opened. Of the 199, 167 are
+  generated types, the 167 that a reviewer counts.) These types keep only the properties they declare, so a
+  program that decodes and re-encodes one loses what a newer peer added.
+
+  The 93 inline types:
+
+  `AccountGovernanceAgent`, `AgeRestriction`, `AlternativesRequest`,
+  `AuditObservationClaimedValue`, `AuditObservationDetails`, `BankAccount`,
+  `BusinessAddress`, `BusinessContact`, `CPMConstraint`,
+  `CheckGovernanceFinding`, `CollectionChangeSummary`,
+  `CollectionRequestPagination`, `CreativeAcceptedVerifier`,
+  `DeclineProposalResult`, `FilterExclusionDiagnostic`, `FlightConstraint`,
+  `ForcedDirective`, `GeoMetroTarget`, `GeoProximityGeometry`,
+  `GeoProximityRadius`, `GeoProximityTravelTime`, `GetProductsIncompleteItem`,
+  `GetProductsRefineItem`, `GetProductsRefinementAppliedItem`,
+  `GetSignalsIncompleteItem`, `GovernanceAudienceDistribution`,
+  `GovernanceDeliveryMetrics`, `GovernanceDeliveryReportingPeriod`,
+  `IdentifierMatchProof`, `ImpressionsConstraint`, `InstallmentDerivative`,
+  `KeywordTarget`, `KeywordTargetRef`, `KeywordTargetUpdate`,
+  `LegacyWebhookAuthentication`, `ListProductsIncompleteItem`,
+  `MediaBuyBudget`, `NegativeKeywordTarget`, `PackageCancellation`,
+  `PlanAuditBudget`, `PlanAuditChannelAllocation`, `PlanAuditDriftMetrics`,
+  `PlanAuditDriftThresholds`, `PlanAuditEntry`, `PlanAuditEscalation`,
+  `PlanAuditFinding`, `PlanAuditGovernedAction`, `PlanAuditLog`,
+  `PlanAuditStatusCounts`, `PlanAuditSummary`, `PolicyExemplar`,
+  `PolicyExemplars`, `PolicyRegulatoryFramework`,
+  `ProductFilterGeoTargetingRequirement`, `ProductFilterGeometry`,
+  `ProductFilterKeyword`, `ProductFilterMetro`, `ProductFilterRadius`,
+  `ProductFilterTravelTime`, `ProductFilterTrustedMatch`,
+  `ProductOfferFilterAvailabilityHorizon`, `ProductOfferFilterMetro`,
+  `ProductOfferFilterTrustedMatch`, `ProductOfferFilterVendorMetric`,
+  `PropertyChangeSummary`, `ProvenanceVerifyAgent`, `PurchaseBinding`,
+  `RefinementConstraints`, `RefinementResult`, `ReportPlanOutcomeDelivery`,
+  `ReportPlanOutcomeDeliveryReportingPeriod`, `ReportPlanOutcomeFinding`,
+  `ReportPlanOutcomePlanSummary`, `ReportingBucket`, `ReportingVendorMetric`,
+  `RequestedCommittedMetric`, `RequiredVendorMetric`,
+  `SignalDataSubjectRights`, `SignalDataSubjectRightsChannel`,
+  `SignalModeling`, `SignalModelingDisclosure`,
+  `SignalModelingDisclosureJurisdiction`, `SignalModelingSeedSource`,
+  `SignalOnboarder`, `SignalRange`, `SignalTaxonomy`, `SignalTaxonomyValue`,
+  `SignalTaxonomyValueMapping`, `SyncGovernanceAgentResult`, `SyncPlansPlan`,
+  `SyncPlansPlanCategory`, `SyncPlansResolvedPolicy`, `UpstreamRecordedCall`
+
+  The 87 types with a schema file of their own:
+
+  `AcceptProposalRequest`, `AcceptancePolicyRequirement`,
+  `AcceptancePolicyRule`, `AccountTimezoneCapability`, `AttestationIssuer`,
+  `AttestationSubject`, `AudienceConstraints`, `AudienceEvidencePin`,
+  `AudienceEvidenceRequirements`, `AuditObservation`, `BrandKey`,
+  `BudgetAllocation`, `BusinessEntity`, `BuyProductsRequest`,
+  `CanonicalKeywordTarget`, `CanonicalProduct`, `CanonicalProposal`,
+  `CollectionListChangedWebhook`, `CollectionSelection`, `CommitmentError`,
+  `CommitmentSubmitted`, `CommittedMediaBuy`, `CommittedMetric`,
+  `ControlApplied`, `ControlError`, `ControlMediaBuyRequest`,
+  `ControlSubmitted`, `CreativeApprovalScope`, `DaypartTarget`,
+  `DeclineProposalsRequest`, `DeclineProposalsResponse`,
+  `DeliveryMetricAggregate`, `ForecastVendorMetricValue`,
+  `FrequencyCapConstraints`, `FrequencyCapImpressionConstraints`,
+  `FrequencyCapIntervalConstraints`, `FrequencyCapRequirements`,
+  `GeoBreakdownSupport`, `GeoMetro`, `GeoPlaceCatalogCapability`,
+  `GeoPlaceResolver`, `GetProductsTargetingResolution`, `Identifier`,
+  `ListProductsRequest`, `ListProductsResponse`, `MacroEncoding`,
+  `MacroResolutionCapability`, `MacroResolutionResult`,
+  `MacroTranslationTarget`, `MediaBuyAvailableAction`,
+  `MediaBuySupportRequirements`, `MissingMetric`, `NegativeKeyword`,
+  `NotificationConfig`, `OperatorIdentity`, `OperatorUnit`,
+  `OpportunityContext`, `OutcomeTargetCostPer`, `PackageControl`,
+  `PaginationRequest`, `PaginationResponse`, `PolicyCategoryDefinition`,
+  `PolicyEntry`, `ProductAudienceEvidenceRequirements`,
+  `ProductDiscoveryCriteria`, `ProductIdentity`, `ProductOfferFilters`,
+  `ProductPurchaseInput`, `PropertyListChangedWebhook`, `PropertyListRef`,
+  `ProposalDecline`, `ProposalRefinement`, `RefineProposalsData`,
+  `RefineProposalsRequest`, `ReportingCanonicalContentDigest`,
+  `ReportingScheduleOffering`, `RepresentationDestination`,
+  `RepresentationSelection`, `RequestProposalsRequest`,
+  `RequestProposalsResponse`, `SellerAgentRef`, `SignalCoverageForecast`,
+  `SpotReportingCapability`, `SyncReportingStatusRequest`,
+  `VendorMetricOptimizationSupportedMetric`, `WarningResource`,
+  `WebhookActivityRecord`
+
+  The 36 hand-written types:
+
+  `AccountReference`, `BaseCollectionSource`, `BrandReference`,
+  `CheckGovernanceCondition`, `CollectionList`, `CollectionListFilters`,
+  `CollectionListRef`, `CollectionPagination`, `DataSubjectContestation`,
+  `DistributionID`, `Duration`, `GeoMetrosCaps`, `GovernanceAccount`,
+  `GovernanceAccountInput`, `GovernanceAgent`,
+  `GovernanceAgentAuthentication`, `IdentityCompromiseNotification`,
+  `IdentityKeyOrigins`, `MatchingLatencyRange`, `Plan`, `PlanBudget`,
+  `PlanBudgetAllocation`, `PlanChannelMixTarget`, `PlanChannels`,
+  `PlanDelegation`, `PlanDelegationBudget`, `PlanFlight`, `PlanPortfolio`,
+  `PlanPortfolioBudgetCap`, `ReportingAdjustmentReceipt`,
+  `ReportingConsumerStatus`, `ReportingConsumerStatusPeriod`,
+  `ReportingReceipt`, `ReportingStatusResult`, `ResolvedCollection`,
+  `SyncCreativeAssignment`
+
+  `MetricQualifier`, `ForecastPointDimension` and `CanonicalCollectionRef`
+  stay closed in 3.3.7.
+
+What encoding still invents: each of these is the behavior of the 3.2.2 types,
+kept so that callers keep compiling and keep their bytes.
+
+- `impressions` is optional in 3.3.7 on ten delivery types
+  (`MediaBuyDailyBreakdown`, `PackageAudienceDelivery`,
+  `PackageCatalogItemDelivery`, `PackageCreativeDelivery`, `PackageDailyBreakdown`,
+  `PackageDevicePlatformDelivery`, `PackageDeviceTypeDelivery`,
+  `PackageGeoDelivery`, `PackageKeywordDelivery`, `PackagePlacementDelivery`).
+  Their Go field is a plain number without `omitempty`, so a row that did not
+  measure impressions encodes `0`, which says that none were delivered.
+- `spend` on `DeliveryTotals` (and so on `DeliveryWindow` and `MediaBuyDelivery`
+  windows) is always written, though the schema leaves it optional.
+- `GetMediaBuyDeliveryResponse.attribution_window.model`,
+  `SyncCatalogsRequest` `catalogs[].catalog_id` and `SyncPlansRequest`
+  `plans[].approved_sellers` are hand-written fields without `omitempty`, written
+  as an empty string or list whenever their object is present, though the schema
+  leaves them optional.
+- Provenance: `core/provenance.json` requires `method` and `provider` on
+  `embedded_provenance[]`, `verified_by` and `result` on `verification[]`,
+  `media_type` and `provider` on `watermarks[]`, `country` and `regulation` on
+  `disclosure.jurisdictions[]`, and `agent_url` on `verify_agent`, and the Go
+  fields carry no `omitempty`. Where a payload reaches a provenance object
+  through a schema that does not require these (a `brand_kit_override` logo in
+  `AudienceEvidenceRequirements` or `Destination`), a field the payload left out
+  is written as `""`. That can be schema-invalid: `method`, `media_type` and
+  `result` are enums and `verify_agent.agent_url` must match `^https://`, so an
+  empty string fails them; `provider`, `verified_by`, `country` and
+  `regulation` are plain strings, so it passes.
+
+Changing these fields to pointers would break callers, so they stay.
+
+The round-trip test (`adcp/v3/round_trip_test.go`) also explains one class by
+rule: `legacyZeroDifference` hides a zero lost, or written, by a number that was
+a plain value before 3.3 (`schemas/legacy_value_numbers.txt`) or by an optional
+number on a hand-written type. So a `0` on such a field is dropped on encode by
+its `omitempty`, and the test does not flag it. `PlacementEvidence.latitude` and
+`longitude` (0 is the equator and the prime meridian) and
+`ProvenanceVerification.confidence` are among them; the test reaches them for
+the first time, `PlacementEvidence` through the two `evidence` fields that 3.3
+adds. The same test holds the full list of the other known differences, each
+with its reason.
+
+The `tmproto` module is regenerated from the same bundle and stays additive. It
+gains `ProviderRegistration.MatchKeys` (typed `[]any`, as its items are an
+`allOf` the generator does not model). The four Trusted Match response types keep
+`AdcpVersion` and `AdcpMajorVersion`: in 3.3.7 they reach those schemas through
+`core/protocol-envelope.json`, which composes the version envelope, and the
+generator now follows that chain.
+
+Not every file shipped with the 3.3.7 signing vectors is run. The conformance
+tests run `request-signing/positive`, `negative` and `profile-3.2`, and the
+`webhook-signing` vectors. The `request-signing/a2a` vectors,
+`canonicalization.json`, `body-integrity-policy.json` and
+`protocol-method-names.json` are copied from the bundle and no test reads them.
+Run by hand against `canonicalTargetURI`, 6 of the 41 cases in
+`canonicalization.json` do not match: three IDN inputs that the file converts to
+Punycode (the verifier rejects a raw non-ASCII host, as vector 026 requires), two
+empty-query cases (`https://seller.example.com?` and `.../p?`, where the file
+keeps the `?`), and an IPv6 zone identifier that the file rejects.
+
 ## Behavior change: signed HTTP clients cap agent responses at 4 MiB
 
 Clients built with `signing.NewSignedHTTPClient` now reject any agent response

@@ -317,14 +317,16 @@ type CatalogInput struct {
 // EventSourceInput is a single event source.
 type EventSourceInput struct {
 	EventSourceID string `json:"event_source_id"`
+	Archived      *bool  `json:"archived,omitempty"`
 }
 
 // DestinationInput is a single destination in an activate_signal request.
 type DestinationInput struct {
-	Type     string `json:"type"`
-	Platform string `json:"platform,omitempty"`
-	AgentURL string `json:"agent_url,omitempty"`
-	Account  string `json:"account,omitempty"`
+	Type           string                     `json:"type"`
+	Platform       string                     `json:"platform,omitempty"`
+	AgentURL       string                     `json:"agent_url,omitempty"`
+	Account        string                     `json:"account,omitempty"`
+	DeliveryMethod *DestinationDeliveryMethod `json:"delivery_method,omitempty"`
 }
 
 // SignalFilters contains optional filters for get_signals.
@@ -332,4 +334,10 @@ type SignalFilters struct {
 	MaxCPM                float64  `json:"max_cpm,omitempty"`
 	MinCoveragePercentage float64  `json:"min_coverage_percentage,omitempty"`
 	CatalogTypes          []string `json:"catalog_types,omitempty"`
+	DataProviders         []string `json:"data_providers,omitempty"`
+	// MaxPercent excludes signals whose percent_of_media pricing options all
+	// exceed it (0-100). It is a pointer so an explicit 0 is sent.
+	MaxPercent *float64 `json:"max_percent,omitempty"`
+	// Ext holds vendor-namespaced filter criteria. Treat it as untrusted input.
+	Ext any `json:"ext,omitempty"`
 }

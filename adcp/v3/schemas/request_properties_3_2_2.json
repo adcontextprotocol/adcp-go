@@ -1,0 +1,4901 @@
+{
+ "bundle": "3.2.2",
+ "tools": [
+  "account/list-accounts-request.json",
+  "account/report-usage-request.json",
+  "account/sync-accounts-request.json",
+  "account/sync-governance-request.json",
+  "collection/create-collection-list-request.json",
+  "collection/delete-collection-list-request.json",
+  "collection/get-collection-list-request.json",
+  "collection/list-collection-lists-request.json",
+  "collection/update-collection-list-request.json",
+  "creative/list-creative-formats-request.json",
+  "creative/list-creatives-request.json",
+  "creative/preview-creative-request.json",
+  "creative/sync-creatives-request.json",
+  "creative/validate-input-request.json",
+  "governance/check-governance-request.json",
+  "governance/get-plan-audit-logs-request.json",
+  "governance/report-plan-outcome-request.json",
+  "governance/sync-plans-request.json",
+  "media-buy/accept-proposal-request.json",
+  "media-buy/build-creative-request.json",
+  "media-buy/buy-products-request.json",
+  "media-buy/control-media-buy-request.json",
+  "media-buy/create-media-buy-request.json",
+  "media-buy/decline-proposals-request.json",
+  "media-buy/get-media-buy-delivery-request.json",
+  "media-buy/get-media-buys-request.json",
+  "media-buy/get-products-request.json",
+  "media-buy/list-creative-formats-request.json",
+  "media-buy/list-products-request.json",
+  "media-buy/log-event-request.json",
+  "media-buy/provide-performance-feedback-request.json",
+  "media-buy/refine-proposals-request.json",
+  "media-buy/request-proposals-request.json",
+  "media-buy/sync-catalogs-request.json",
+  "media-buy/sync-event-sources-request.json",
+  "media-buy/sync-reporting-receipts-request.json",
+  "media-buy/sync-reporting-status-request.json",
+  "media-buy/update-media-buy-request.json",
+  "protocol/get-adcp-capabilities-request.json",
+  "signals/activate-signal-request.json",
+  "signals/get-signals-request.json"
+ ],
+ "declared": {
+  "account/list-accounts-request.json#": [
+   "account",
+   "context",
+   "ext",
+   "include_webhook_activity",
+   "pagination",
+   "sandbox",
+   "status",
+   "webhook_activity_limit"
+  ],
+  "account/report-usage-request.json#": [
+   "context",
+   "ext",
+   "idempotency_key",
+   "reporting_period",
+   "usage"
+  ],
+  "account/report-usage-request.json#/properties/usage/items": [
+   "account",
+   "build_variant_id",
+   "commissionable_value",
+   "conversion_value",
+   "conversions",
+   "creative_id",
+   "currency",
+   "final",
+   "finalized_at",
+   "impressions",
+   "measurement_window",
+   "media_buy_id",
+   "media_spend",
+   "pricing_option_id",
+   "property_list_id",
+   "rights_id",
+   "signal_agent_segment_id",
+   "standards_id",
+   "vendor_cost"
+  ],
+  "account/sync-accounts-request.json#": [
+   "accounts",
+   "context",
+   "delete_missing",
+   "dry_run",
+   "ext",
+   "idempotency_key",
+   "push_notification_config"
+  ],
+  "account/sync-accounts-request.json#/properties/accounts/items": [
+   "account",
+   "billing",
+   "billing_entity",
+   "brand",
+   "currency",
+   "destination_billing_entity",
+   "notification_configs",
+   "operator",
+   "operator_identity",
+   "operator_unit",
+   "payment_terms",
+   "preferred_reporting_protocol",
+   "reporting_delivery_configs",
+   "revision",
+   "sandbox",
+   "timezone"
+  ],
+  "account/sync-governance-request.json#": [
+   "accounts",
+   "context",
+   "ext",
+   "idempotency_key"
+  ],
+  "account/sync-governance-request.json#/properties/accounts/items": [
+   "account",
+   "governance_agents"
+  ],
+  "account/sync-governance-request.json#/properties/accounts/items/properties/governance_agents/items": [
+   "authentication",
+   "url"
+  ],
+  "account/sync-governance-request.json#/properties/accounts/items/properties/governance_agents/items/properties/authentication": [
+   "credentials",
+   "schemes"
+  ],
+  "collection/base-collection-source.json#/oneOf/0": [
+   "identifiers",
+   "selection_type"
+  ],
+  "collection/base-collection-source.json#/oneOf/0/properties/identifiers/items": [
+   "type",
+   "value"
+  ],
+  "collection/base-collection-source.json#/oneOf/1": [
+   "collection_ids",
+   "publisher_domain",
+   "selection_type"
+  ],
+  "collection/base-collection-source.json#/oneOf/2": [
+   "genre_taxonomy",
+   "genres",
+   "publisher_domain",
+   "selection_type"
+  ],
+  "collection/collection-list-filters.json#": [
+   "content_ratings_exclude",
+   "content_ratings_include",
+   "exclude_distribution_ids",
+   "genre_taxonomy",
+   "genres_exclude",
+   "genres_include",
+   "kinds",
+   "production_quality"
+  ],
+  "collection/collection-list-filters.json#/properties/exclude_distribution_ids/items": [
+   "type",
+   "value"
+  ],
+  "collection/create-collection-list-request.json#": [
+   "account",
+   "base_collections",
+   "brand",
+   "context",
+   "description",
+   "ext",
+   "filters",
+   "idempotency_key",
+   "name"
+  ],
+  "collection/delete-collection-list-request.json#": [
+   "account",
+   "context",
+   "ext",
+   "idempotency_key",
+   "list_id"
+  ],
+  "collection/get-collection-list-request.json#": [
+   "account",
+   "context",
+   "ext",
+   "list_id",
+   "pagination",
+   "resolve"
+  ],
+  "collection/get-collection-list-request.json#/properties/pagination": [
+   "cursor",
+   "max_results"
+  ],
+  "collection/list-collection-lists-request.json#": [
+   "account",
+   "context",
+   "ext",
+   "name_contains",
+   "pagination"
+  ],
+  "collection/update-collection-list-request.json#": [
+   "account",
+   "base_collections",
+   "brand",
+   "context",
+   "description",
+   "ext",
+   "filters",
+   "idempotency_key",
+   "list_id",
+   "name",
+   "webhook_url"
+  ],
+  "content-standards/artifact.json#": [
+   "artifact_id",
+   "assets",
+   "format_id",
+   "format_kind",
+   "identifiers",
+   "last_update_time",
+   "metadata",
+   "property_rid",
+   "provenance",
+   "published_time",
+   "url",
+   "variant_id"
+  ],
+  "content-standards/artifact.json#/$defs/asset_access/oneOf/0": [
+   "method",
+   "token"
+  ],
+  "content-standards/artifact.json#/$defs/asset_access/oneOf/1": [
+   "credentials",
+   "method",
+   "provider"
+  ],
+  "content-standards/artifact.json#/$defs/asset_access/oneOf/2": [
+   "method"
+  ],
+  "content-standards/artifact.json#/properties/assets/items/oneOf/0": [
+   "content",
+   "content_format",
+   "heading_level",
+   "language",
+   "provenance",
+   "role",
+   "type"
+  ],
+  "content-standards/artifact.json#/properties/assets/items/oneOf/1": [
+   "access",
+   "alt_text",
+   "caption",
+   "height",
+   "provenance",
+   "type",
+   "url",
+   "width"
+  ],
+  "content-standards/artifact.json#/properties/assets/items/oneOf/2": [
+   "access",
+   "duration_ms",
+   "provenance",
+   "thumbnail_url",
+   "transcript",
+   "transcript_format",
+   "transcript_source",
+   "type",
+   "url"
+  ],
+  "content-standards/artifact.json#/properties/assets/items/oneOf/3": [
+   "access",
+   "duration_ms",
+   "provenance",
+   "transcript",
+   "transcript_format",
+   "transcript_source",
+   "type",
+   "url"
+  ],
+  "content-standards/artifact.json#/properties/identifiers": [
+   "apple_podcast_id",
+   "podcast_guid",
+   "rss_url",
+   "spotify_collection_id",
+   "youtube_video_id"
+  ],
+  "content-standards/artifact.json#/properties/metadata": [
+   "author",
+   "canonical",
+   "json_ld",
+   "keywords",
+   "open_graph",
+   "twitter_card"
+  ],
+  "core/account-ref.json#/oneOf/0": [
+   "account_id"
+  ],
+  "core/account-ref.json#/oneOf/1": [
+   "brand",
+   "currency",
+   "operator",
+   "operator_unit",
+   "sandbox",
+   "timezone"
+  ],
+  "core/activation-key.json#/oneOf/0": [
+   "segment_id",
+   "type"
+  ],
+  "core/activation-key.json#/oneOf/1": [
+   "key",
+   "type",
+   "value"
+  ],
+  "core/assets/audio-asset.json#": [
+   "asset_type",
+   "bit_depth",
+   "bitrate_kbps",
+   "channels",
+   "codec",
+   "container_format",
+   "duration_ms",
+   "file_size_bytes",
+   "loudness_lufs",
+   "provenance",
+   "sampling_rate_hz",
+   "transcript_url",
+   "true_peak_dbfs",
+   "url"
+  ],
+  "core/assets/brief-asset.json#": [
+   "asset_type"
+  ],
+  "core/assets/card-asset.json#": [
+   "asset_type",
+   "cta",
+   "description",
+   "headline",
+   "landing_page_url",
+   "media",
+   "platform_extensions",
+   "provenance"
+  ],
+  "core/assets/catalog-asset.json#": [
+   "asset_type"
+  ],
+  "core/assets/css-asset.json#": [
+   "asset_type",
+   "content",
+   "media",
+   "provenance"
+  ],
+  "core/assets/daast-asset.json#": [
+   "asset_type",
+   "companion_ads",
+   "daast_version",
+   "duration_ms",
+   "macro_declarations",
+   "provenance",
+   "tracking_events",
+   "transcript_url"
+  ],
+  "core/assets/daast-asset.json#/oneOf/0": [
+   "delivery_type",
+   "macro_declarations",
+   "url"
+  ],
+  "core/assets/daast-asset.json#/oneOf/0/properties/macro_declarations/items": [
+   "location"
+  ],
+  "core/assets/daast-asset.json#/oneOf/0/properties/macro_declarations/items/properties/location": [
+   "field"
+  ],
+  "core/assets/daast-asset.json#/oneOf/1": [
+   "content",
+   "delivery_type",
+   "macro_declarations"
+  ],
+  "core/assets/daast-asset.json#/oneOf/1/properties/macro_declarations/items": [
+   "location"
+  ],
+  "core/assets/daast-asset.json#/oneOf/1/properties/macro_declarations/items/properties/location": [
+   "field"
+  ],
+  "core/assets/daast-tracker-asset.json#": [
+   "asset_type",
+   "daast_event",
+   "macro_declarations",
+   "offset",
+   "provenance",
+   "target",
+   "url"
+  ],
+  "core/assets/daast-tracker-asset.json#/properties/macro_declarations/items/allOf/1": [
+   "location"
+  ],
+  "core/assets/daast-tracker-asset.json#/properties/macro_declarations/items/allOf/1/properties/location": [
+   "field"
+  ],
+  "core/assets/display-tag-asset.json#": [
+   "asset_type",
+   "macro_declarations",
+   "provenance"
+  ],
+  "core/assets/display-tag-asset.json#/oneOf/0": [
+   "asset_type",
+   "delivery_type",
+   "macro_declarations",
+   "provenance",
+   "url"
+  ],
+  "core/assets/display-tag-asset.json#/oneOf/0/properties/macro_declarations/items/allOf/1": [
+   "location"
+  ],
+  "core/assets/display-tag-asset.json#/oneOf/0/properties/macro_declarations/items/allOf/1/properties/location": [
+   "field"
+  ],
+  "core/assets/display-tag-asset.json#/oneOf/1": [
+   "asset_type",
+   "delivery_type",
+   "macro_declarations",
+   "markup",
+   "markup_type",
+   "provenance"
+  ],
+  "core/assets/display-tag-asset.json#/oneOf/1/properties/macro_declarations/items/allOf/1": [
+   "location"
+  ],
+  "core/assets/display-tag-asset.json#/oneOf/1/properties/macro_declarations/items/allOf/1/properties/location": [
+   "field"
+  ],
+  "core/assets/display-tag-asset.json#/oneOf/2": [
+   "ad_request_url",
+   "asset_type",
+   "clickthrough_url",
+   "delivery_type",
+   "macro_declarations",
+   "provenance"
+  ],
+  "core/assets/display-tag-asset.json#/oneOf/2/properties/macro_declarations/items/allOf/1": [
+   "location"
+  ],
+  "core/assets/display-tag-asset.json#/oneOf/2/properties/macro_declarations/items/allOf/1/properties/location": [
+   "field"
+  ],
+  "core/assets/html-asset.json#": [
+   "accessibility",
+   "asset_type",
+   "content",
+   "provenance",
+   "version"
+  ],
+  "core/assets/html-asset.json#/properties/accessibility": [
+   "alt_text",
+   "keyboard_navigable",
+   "motion_control",
+   "screen_reader_tested"
+  ],
+  "core/assets/image-asset.json#": [
+   "alt_text",
+   "asset_type",
+   "breakpoint_id",
+   "file_size_bytes",
+   "focal_point",
+   "format",
+   "height",
+   "pixel_ratio",
+   "provenance",
+   "state_id",
+   "url",
+   "width"
+  ],
+  "core/assets/javascript-asset.json#": [
+   "accessibility",
+   "asset_type",
+   "content",
+   "module_type",
+   "provenance"
+  ],
+  "core/assets/javascript-asset.json#/properties/accessibility": [
+   "alt_text",
+   "keyboard_navigable",
+   "motion_control",
+   "screen_reader_tested"
+  ],
+  "core/assets/markdown-asset.json#": [
+   "allow_raw_html",
+   "asset_type",
+   "content",
+   "language",
+   "markdown_flavor"
+  ],
+  "core/assets/pixel-tracker-asset.json#": [
+   "asset_type",
+   "custom_event_name",
+   "event",
+   "macro_declarations",
+   "method",
+   "provenance",
+   "url"
+  ],
+  "core/assets/pixel-tracker-asset.json#/properties/macro_declarations/items/allOf/1": [
+   "location"
+  ],
+  "core/assets/pixel-tracker-asset.json#/properties/macro_declarations/items/allOf/1/properties/location": [
+   "field"
+  ],
+  "core/assets/published-post-asset.json#": [
+   "asset_type",
+   "identity_ref",
+   "platform",
+   "platform_post_id",
+   "post_url",
+   "provenance",
+   "published_at",
+   "reference_authorization"
+  ],
+  "core/assets/published-post-asset.json#/properties/identity_ref": [
+   "handle",
+   "platform_identity_id",
+   "profile_url"
+  ],
+  "core/assets/published-post-asset.json#/properties/reference_authorization": [
+   "authorization_instructions",
+   "authorization_url",
+   "checked_at",
+   "expires_at",
+   "status"
+  ],
+  "core/assets/text-asset.json#": [
+   "asset_type",
+   "content",
+   "language",
+   "provenance"
+  ],
+  "core/assets/url-asset.json#": [
+   "asset_type",
+   "description",
+   "macro_declarations",
+   "provenance",
+   "state_id",
+   "url",
+   "url_type"
+  ],
+  "core/assets/url-asset.json#/properties/macro_declarations/items/allOf/1": [
+   "location"
+  ],
+  "core/assets/url-asset.json#/properties/macro_declarations/items/allOf/1/properties/location": [
+   "field"
+  ],
+  "core/assets/vast-asset.json#": [
+   "asset_type",
+   "audio_description_url",
+   "captions_url",
+   "duration_ms",
+   "macro_declarations",
+   "provenance",
+   "tracking_events",
+   "vast_version",
+   "vpaid_enabled"
+  ],
+  "core/assets/vast-asset.json#/oneOf/0": [
+   "delivery_type",
+   "macro_declarations",
+   "url"
+  ],
+  "core/assets/vast-asset.json#/oneOf/0/properties/macro_declarations/items": [
+   "location"
+  ],
+  "core/assets/vast-asset.json#/oneOf/0/properties/macro_declarations/items/properties/location": [
+   "field"
+  ],
+  "core/assets/vast-asset.json#/oneOf/1": [
+   "content",
+   "delivery_type",
+   "macro_declarations"
+  ],
+  "core/assets/vast-asset.json#/oneOf/1/properties/macro_declarations/items": [
+   "location"
+  ],
+  "core/assets/vast-asset.json#/oneOf/1/properties/macro_declarations/items/properties/location": [
+   "field"
+  ],
+  "core/assets/vast-tracker-asset.json#": [
+   "asset_type",
+   "macro_declarations",
+   "offset",
+   "provenance",
+   "target",
+   "url",
+   "vast_event"
+  ],
+  "core/assets/vast-tracker-asset.json#/properties/macro_declarations/items/allOf/1": [
+   "location"
+  ],
+  "core/assets/vast-tracker-asset.json#/properties/macro_declarations/items/allOf/1/properties/location": [
+   "field"
+  ],
+  "core/assets/video-asset.json#": [
+   "asset_type",
+   "audio_bit_depth",
+   "audio_bitrate_kbps",
+   "audio_channels",
+   "audio_codec",
+   "audio_description_url",
+   "audio_loudness_lufs",
+   "audio_sampling_rate_hz",
+   "audio_true_peak_dbfs",
+   "captions_url",
+   "chroma_subsampling",
+   "color_space",
+   "container_format",
+   "duration_ms",
+   "file_size_bytes",
+   "frame_rate",
+   "frame_rate_type",
+   "gop_interval_seconds",
+   "gop_type",
+   "has_audio",
+   "hdr_format",
+   "height",
+   "moov_atom_position",
+   "provenance",
+   "scan_type",
+   "transcript_url",
+   "url",
+   "video_bit_depth",
+   "video_bitrate_kbps",
+   "video_codec",
+   "width"
+  ],
+  "core/assets/webhook-asset.json#": [
+   "asset_type",
+   "method",
+   "provenance",
+   "required_macros",
+   "response_type",
+   "security",
+   "supported_macros",
+   "timeout_ms",
+   "url"
+  ],
+  "core/assets/webhook-asset.json#/properties/security": [
+   "api_key_header",
+   "hmac_header",
+   "method"
+  ],
+  "core/assets/zip-asset.json#": [
+   "accessibility",
+   "allowed_inner_extensions",
+   "asset_type",
+   "backup_image_url",
+   "digest",
+   "entry_point",
+   "max_file_size_kb",
+   "provenance",
+   "url"
+  ],
+  "core/assets/zip-asset.json#/properties/accessibility": [
+   "alt_text",
+   "keyboard_navigable",
+   "motion_control",
+   "screen_reader_tested"
+  ],
+  "core/attestation-issuer.json#/oneOf/0": [
+   "brand",
+   "ext",
+   "type"
+  ],
+  "core/attestation-issuer.json#/oneOf/1": [
+   "agent_url",
+   "ext",
+   "type"
+  ],
+  "core/attestation-issuer.json#/oneOf/2": [
+   "ext",
+   "origin",
+   "type"
+  ],
+  "core/attestation-reference.json#": [
+   "claim_type",
+   "content_digest",
+   "credential_version",
+   "embedded_credential",
+   "ext",
+   "issuer",
+   "locator",
+   "subject",
+   "validity_hint",
+   "verify_agent"
+  ],
+  "core/attestation-reference.json#/properties/embedded_credential": [
+   "ext",
+   "format",
+   "value"
+  ],
+  "core/attestation-reference.json#/properties/locator/oneOf/0": [
+   "credential_uri",
+   "ext",
+   "type"
+  ],
+  "core/attestation-reference.json#/properties/locator/oneOf/1": [
+   "credential_id",
+   "ext",
+   "resolver_id",
+   "type"
+  ],
+  "core/attestation-reference.json#/properties/validity_hint": [
+   "expires_at",
+   "not_before"
+  ],
+  "core/attestation-reference.json#/properties/verify_agent": [
+   "agent_url"
+  ],
+  "core/attestation-subject.json#/oneOf/0": [
+   "brand",
+   "ext",
+   "type"
+  ],
+  "core/attestation-subject.json#/oneOf/1": [
+   "agent_url",
+   "ext",
+   "type"
+  ],
+  "core/attestation-subject.json#/oneOf/2": [
+   "content_digest",
+   "ext",
+   "id",
+   "namespace",
+   "resource_type",
+   "type"
+  ],
+  "core/attribution-window.json#": [
+   "model",
+   "post_click",
+   "post_view"
+  ],
+  "core/audience-evidence-pin.json#": [
+   "content_digest",
+   "evidence_id",
+   "ext",
+   "snapshot_id",
+   "version"
+  ],
+  "core/audience-evidence-requirements.json#": [
+   "accepted_attestation_claim_types",
+   "accepted_attestation_issuers",
+   "accepted_evidence_types",
+   "accepted_methodologies",
+   "accepted_providers",
+   "accepted_resolution_methods",
+   "accepted_subject_types",
+   "evidence_presence",
+   "excluded_methodologies",
+   "excluded_providers",
+   "ext",
+   "independent_attestation_required",
+   "maximum_age",
+   "methodology_documentation_required",
+   "minimum_confidence",
+   "requirement_mode"
+  ],
+  "core/audience-evidence-requirements.json#/properties/maximum_age/allOf/1": [
+   "unit"
+  ],
+  "core/audience-selector.json#/oneOf/0": [
+   "signal_id",
+   "signal_ref",
+   "type",
+   "value",
+   "value_type"
+  ],
+  "core/audience-selector.json#/oneOf/1": [
+   "signal_id",
+   "signal_ref",
+   "type",
+   "value_type",
+   "values"
+  ],
+  "core/audience-selector.json#/oneOf/2": [
+   "max_value",
+   "min_value",
+   "signal_id",
+   "signal_ref",
+   "type",
+   "value_type"
+  ],
+  "core/audience-selector.json#/oneOf/3": [
+   "category",
+   "description",
+   "type"
+  ],
+  "core/bidding-policy-capability.json#": [
+   "media_buy",
+   "package"
+  ],
+  "core/bidding-policy-capability.json#/definitions/max_bid_with_cost_per": [
+   "cost_per_strengths",
+   "kind"
+  ],
+  "core/bidding-policy-capability.json#/definitions/max_bid_with_roas": [
+   "kind",
+   "roas_strengths"
+  ],
+  "core/bidding-policy-capability.json#/definitions/policy_profile": [
+   "cost_per_strengths",
+   "modes",
+   "roas_strengths",
+   "supported_combinations"
+  ],
+  "core/bidding-policy-capability.json#/definitions/scope_capability": [
+   "fixed",
+   "seller_optimized"
+  ],
+  "core/bidding-policy.json#": [
+   "automatic",
+   "bid_amount",
+   "cost_per",
+   "max_bid",
+   "roas"
+  ],
+  "core/bidding-policy.json#/properties/cost_per": [
+   "amount",
+   "strength"
+  ],
+  "core/bidding-policy.json#/properties/roas": [
+   "strength",
+   "value"
+  ],
+  "core/brand-key.json#": [
+   "brand_id",
+   "countries",
+   "domain"
+  ],
+  "core/brand-ref.json#": [
+   "brand_id",
+   "brand_kit_override",
+   "countries",
+   "data_subject_contestation",
+   "domain",
+   "industries"
+  ],
+  "core/brand-ref.json#/properties/brand_kit_override": [
+   "colors",
+   "logo",
+   "tagline",
+   "voice"
+  ],
+  "core/brand-ref.json#/properties/brand_kit_override/properties/colors": [
+   "accent",
+   "primary",
+   "secondary"
+  ],
+  "core/brand-ref.json#/properties/data_subject_contestation": [
+   "email",
+   "languages",
+   "url"
+  ],
+  "core/budget-allocation.json#/oneOf/0": [
+   "mode"
+  ],
+  "core/budget-allocation.json#/oneOf/1": [
+   "mode",
+   "optimization_goals"
+  ],
+  "core/budget-range.json#": [
+   "currency",
+   "max",
+   "min"
+  ],
+  "core/business-entity.json#": [
+   "address",
+   "bank",
+   "contacts",
+   "ext",
+   "legal_name",
+   "registration_number",
+   "tax_id",
+   "vat_id"
+  ],
+  "core/business-entity.json#/properties/address": [
+   "city",
+   "country",
+   "postal_code",
+   "region",
+   "street"
+  ],
+  "core/business-entity.json#/properties/bank": [
+   "account_holder",
+   "account_number",
+   "bic",
+   "iban",
+   "routing_number"
+  ],
+  "core/business-entity.json#/properties/contacts/items": [
+   "email",
+   "name",
+   "phone",
+   "role"
+  ],
+  "core/canonical-account-ref.json#/anyOf/0": [
+   "account_id"
+  ],
+  "core/canonical-account-ref.json#/anyOf/1": [
+   "brand",
+   "currency",
+   "operator",
+   "operator_unit",
+   "sandbox",
+   "timezone"
+  ],
+  "core/canonical-budget-allocation.json#/oneOf/0": [
+   "mode"
+  ],
+  "core/canonical-budget-allocation.json#/oneOf/1": [
+   "mode",
+   "optimization_goals"
+  ],
+  "core/canonical-delivery-forecast.json#": [
+   "currency",
+   "demographic",
+   "demographic_system",
+   "ext",
+   "forecast_range_unit",
+   "generated_at",
+   "measurement_source",
+   "method",
+   "points",
+   "reach_unit",
+   "valid_until"
+  ],
+  "core/canonical-forecast-point.json#": [
+   "availability_status",
+   "budget",
+   "dimensions",
+   "label",
+   "metrics",
+   "product_id",
+   "vendor_metric_values",
+   "viewability"
+  ],
+  "core/canonical-forecast-point.json#/properties/metrics": [
+   "coverage_rate"
+  ],
+  "core/canonical-forecast-point.json#/properties/viewability": [
+   "measurable_impressions",
+   "standard",
+   "vendor",
+   "viewable_impressions",
+   "viewable_rate",
+   "viewed_seconds"
+  ],
+  "core/canonical-forecast-vendor-metric-value.json#": [
+   "breakdown",
+   "measurable_impressions",
+   "metric_id",
+   "unit",
+   "value",
+   "vendor"
+  ],
+  "core/canonical-measurement-terms.json#": [
+   "billing_measurement",
+   "makegood_policy"
+  ],
+  "core/canonical-measurement-terms.json#/properties/billing_measurement": [
+   "finalization_deadline_hours",
+   "max_variance_percent",
+   "measurement_window",
+   "vendor"
+  ],
+  "core/canonical-measurement-terms.json#/properties/makegood_policy": [
+   "available_remedies"
+  ],
+  "core/canonical-media-buy-features.json#": [
+   "bidding_policy",
+   "catalog_management",
+   "property_filtering",
+   "reporting_commitment_snapshots",
+   "seller_optimized_budget",
+   "seller_optimized_min_spend_targets",
+   "seller_optimized_package_budgets",
+   "seller_optimized_package_pacing"
+  ],
+  "core/canonical-metric-qualifier.json#": [
+   "attribution_methodology",
+   "attribution_window",
+   "completion_source",
+   "lift_dimension",
+   "viewability_standard"
+  ],
+  "core/canonical-optimization-goal.json#/oneOf/0": [
+   "kind",
+   "metric",
+   "priority",
+   "reach_unit",
+   "standard",
+   "target",
+   "target_frequency",
+   "vendor",
+   "view_duration_seconds"
+  ],
+  "core/canonical-optimization-goal.json#/oneOf/0/properties/target": [
+   "kind",
+   "value"
+  ],
+  "core/canonical-optimization-goal.json#/oneOf/0/properties/target_frequency": [
+   "max",
+   "min",
+   "window"
+  ],
+  "core/canonical-optimization-goal.json#/oneOf/1": [
+   "attribution_window",
+   "event_sources",
+   "kind",
+   "priority",
+   "target"
+  ],
+  "core/canonical-optimization-goal.json#/oneOf/1/properties/event_sources/items": [
+   "custom_event_name",
+   "event_source_id",
+   "event_type",
+   "value_factor",
+   "value_field"
+  ],
+  "core/canonical-optimization-goal.json#/oneOf/1/properties/target": [
+   "kind"
+  ],
+  "core/canonical-optimization-goal.json#/oneOf/2": [
+   "kind",
+   "metric_id",
+   "priority",
+   "target",
+   "vendor"
+  ],
+  "core/canonical-optimization-goal.json#/oneOf/2/properties/target": [
+   "kind",
+   "value"
+  ],
+  "core/canonical-performance-standard.json#": [
+   "metric",
+   "standard",
+   "threshold",
+   "vendor"
+  ],
+  "core/canonical-pricing-option.json#": [
+   "commission_basis_description",
+   "commission_rate",
+   "currency",
+   "custom_event_name",
+   "eligible_adjustments",
+   "event_source_id",
+   "event_type",
+   "fixed_price",
+   "floor_price",
+   "min_spend_per_package",
+   "parameters",
+   "price_breakdown",
+   "price_guidance",
+   "pricing_model",
+   "pricing_option_id"
+  ],
+  "core/canonical-proposal.json#": [
+   "accepted_at",
+   "base_media_buy_revision",
+   "brief_alignment",
+   "commercial_terms",
+   "description",
+   "expires_at",
+   "forecast",
+   "insertion_order",
+   "media_buy_id",
+   "name",
+   "opportunity_id",
+   "parent_proposal_id",
+   "proposal_id",
+   "proposal_kind",
+   "proposal_status",
+   "terms_digest",
+   "total_budget_guidance"
+  ],
+  "core/canonical-proposal.json#/properties/total_budget_guidance": [
+   "currency",
+   "max",
+   "min",
+   "recommended"
+  ],
+  "core/canonical-reporting-commitment.json#/oneOf/0": [
+   "effective_at",
+   "metric_id",
+   "qualifier",
+   "scope"
+  ],
+  "core/canonical-reporting-commitment.json#/oneOf/1": [
+   "effective_at",
+   "metric_id",
+   "qualifier",
+   "scope",
+   "vendor"
+  ],
+  "core/canvas-constraint.json#": [
+   "breakpoint_id",
+   "constraint",
+   "region",
+   "state_id"
+  ],
+  "core/canvas-constraint.json#/properties/region": [
+   "height",
+   "unit",
+   "width",
+   "x",
+   "y"
+  ],
+  "core/catalog-field-mapping.json#": [
+   "asset_group_id",
+   "by",
+   "catalog_field",
+   "default",
+   "ext",
+   "feed_field",
+   "format",
+   "separator",
+   "timezone",
+   "transform",
+   "value"
+  ],
+  "core/catalog-item-availability-ref.json#": [
+   "catalog_generation",
+   "catalog_id",
+   "item_id"
+  ],
+  "core/catalog-item-availability-update.json#": [
+   "action",
+   "catalog_generation",
+   "catalog_id",
+   "expected_overlay_revision",
+   "expires_at",
+   "ext",
+   "item_id",
+   "reason",
+   "reason_detail"
+  ],
+  "core/catalog-selection.json#": [
+   "catalog_id",
+   "category",
+   "gtins",
+   "ids",
+   "query",
+   "tags",
+   "type"
+  ],
+  "core/catalog.json#": [
+   "catalog_id",
+   "category",
+   "content_id_type",
+   "conversion_events",
+   "feed_field_mappings",
+   "feed_format",
+   "gtins",
+   "ids",
+   "items",
+   "name",
+   "query",
+   "tags",
+   "type",
+   "update_frequency",
+   "url"
+  ],
+  "core/collection-list-ref.json#": [
+   "agent_url",
+   "auth_token",
+   "list_id"
+  ],
+  "core/collection-selection.json#/oneOf/0": [
+   "collections",
+   "ext",
+   "mode"
+  ],
+  "core/collection-selection.json#/oneOf/1": [
+   "ext",
+   "mode"
+  ],
+  "core/collection-selector.json#": [
+   "collection_ids",
+   "publisher_domain"
+  ],
+  "core/content-rating.json#": [
+   "rating",
+   "system"
+  ],
+  "core/creative-asset.json#": [
+   "assets",
+   "component_assets",
+   "creative_id",
+   "format_id",
+   "format_kind",
+   "format_option_ref",
+   "industry_identifiers",
+   "inputs",
+   "name",
+   "placement_ids",
+   "placement_refs",
+   "provenance",
+   "representation_selection",
+   "rights",
+   "status",
+   "tags",
+   "weight"
+  ],
+  "core/creative-asset.json#/properties/inputs/items": [
+   "context_description",
+   "macros",
+   "name"
+  ],
+  "core/creative-assignment.json#": [
+   "creative_id",
+   "group_id",
+   "placement_ids",
+   "placement_refs",
+   "rotation_mode",
+   "sequence_position",
+   "weight"
+  ],
+  "core/creative-brief.json#": [
+   "audience",
+   "compliance",
+   "messaging",
+   "name",
+   "objective",
+   "reference_assets",
+   "territory",
+   "tone"
+  ],
+  "core/creative-brief.json#/properties/compliance": [
+   "prohibited_claims",
+   "required_disclosures"
+  ],
+  "core/creative-brief.json#/properties/compliance/properties/required_disclosures/items": [
+   "jurisdictions",
+   "language",
+   "min_duration_ms",
+   "persistence",
+   "position",
+   "regulation",
+   "text"
+  ],
+  "core/creative-brief.json#/properties/messaging": [
+   "cta",
+   "headline",
+   "key_messages",
+   "tagline"
+  ],
+  "core/creative-filters.json#": [
+   "accounts",
+   "asset_types",
+   "assigned_to_packages",
+   "concept_ids",
+   "created_after",
+   "created_before",
+   "creative_ids",
+   "ext",
+   "format_ids",
+   "format_kinds",
+   "has_served",
+   "has_variables",
+   "indicator_types",
+   "media_buy_ids",
+   "name_contains",
+   "statuses",
+   "tags",
+   "tags_any",
+   "unassigned",
+   "updated_after",
+   "updated_before"
+  ],
+  "core/creative-locale-policy.json#": [
+   "accepted_language_ranges"
+  ],
+  "core/creative-localization.json#": [
+   "default_locale_variant_id",
+   "locale_fallbacks",
+   "source",
+   "target_variants",
+   "unmatched_locale_action"
+  ],
+  "core/creative-localization.json#/properties/locale_fallbacks/items": [
+   "language_range",
+   "locale_variant_id"
+  ],
+  "core/creative-localization.json#/properties/source": [
+   "locale",
+   "locale_variant_id"
+  ],
+  "core/creative-localization.json#/properties/target_variants/items": [
+   "assets",
+   "locale",
+   "locale_variant_id"
+  ],
+  "core/creative-manifest.json#": [
+   "assets",
+   "brand",
+   "component_assets",
+   "ext",
+   "format_id",
+   "format_kind",
+   "format_option_ref",
+   "industry_identifiers",
+   "provenance",
+   "representation_selection",
+   "rights"
+  ],
+  "core/creative-representation-set.json#": [
+   "creative_id",
+   "name",
+   "provenance",
+   "representations",
+   "revision_content_digest",
+   "revision_id"
+  ],
+  "core/creative-representation.json#": [
+   "representation_id",
+   "source"
+  ],
+  "core/creative-representation.json#/properties/source": [
+   "source_id",
+   "source_representation",
+   "system"
+  ],
+  "core/daast-tracker-constraints.json#": [
+   "daast_event",
+   "daast_versions",
+   "offset",
+   "target"
+  ],
+  "core/date-range.json#": [
+   "end",
+   "start"
+  ],
+  "core/datetime-range.json#": [
+   "end",
+   "start"
+  ],
+  "core/daypart-target.json#": [
+   "days",
+   "end_hour",
+   "label",
+   "start_hour",
+   "timezone"
+  ],
+  "core/delivery-breakdown-controls.json#": [
+   "limit",
+   "sort_by",
+   "sort_direction"
+  ],
+  "core/demographic-age-range.json#": [
+   "include_unknown",
+   "max",
+   "min"
+  ],
+  "core/demographic-targeting-intent.json#": [
+   "age"
+  ],
+  "core/demographic-targeting-intent.json#/properties/age/allOf/1": [
+   "accepted_bases",
+   "accepted_verification_methods"
+  ],
+  "core/destination.json#/oneOf/0": [
+   "account",
+   "platform",
+   "type"
+  ],
+  "core/destination.json#/oneOf/1": [
+   "account",
+   "agent_url",
+   "type"
+  ],
+  "core/downstream-connection-requirement.json#": [
+   "authorization_instructions",
+   "authorization_url",
+   "connection_id",
+   "connection_type",
+   "expires_at",
+   "provider",
+   "required_for",
+   "resource_ref",
+   "scope",
+   "status"
+  ],
+  "core/downstream-connection-requirement.json#/properties/resource_ref": [
+   "handle",
+   "identity_id",
+   "platform_account_id",
+   "post_id",
+   "post_url",
+   "profile_url"
+  ],
+  "core/duration.json#": [
+   "interval",
+   "unit"
+  ],
+  "core/evaluator-spec.json#": [
+   "eval_budget",
+   "ext",
+   "feature_agent",
+   "feature_requirement",
+   "rank_by"
+  ],
+  "core/evaluator-spec.json#/oneOf/0": [
+   "exemplars"
+  ],
+  "core/evaluator-spec.json#/oneOf/0/properties/exemplars": [
+   "fail",
+   "pass"
+  ],
+  "core/evaluator-spec.json#/oneOf/1": [
+   "evaluator_id"
+  ],
+  "core/evaluator-spec.json#/oneOf/2": [
+   "agent_url"
+  ],
+  "core/evaluator-spec.json#/properties/eval_budget": [
+   "max_calls",
+   "max_seconds"
+  ],
+  "core/evaluator-spec.json#/properties/feature_agent": [
+   "agent_url",
+   "feature_id"
+  ],
+  "core/evaluator-spec.json#/properties/rank_by/items": [
+   "direction",
+   "feature_id"
+  ],
+  "core/event-custom-data.json#": [
+   "content_category",
+   "content_ids",
+   "content_name",
+   "content_type",
+   "contents",
+   "currency",
+   "ext",
+   "num_items",
+   "order_id",
+   "progress_percent",
+   "progress_seconds",
+   "search_string",
+   "value"
+  ],
+  "core/event-custom-data.json#/properties/contents/items": [
+   "brand",
+   "id",
+   "price",
+   "quantity"
+  ],
+  "core/event-surface.json#": [
+   "category",
+   "ext",
+   "namespace",
+   "property_id",
+   "property_type"
+  ],
+  "core/event.json#": [
+   "action_source",
+   "custom_data",
+   "custom_event_name",
+   "event_id",
+   "event_source_url",
+   "event_time",
+   "event_type",
+   "ext",
+   "surface",
+   "user_match"
+  ],
+  "core/feature-requirement.json#": [
+   "allowed_values",
+   "feature_id",
+   "if_not_covered",
+   "max_value",
+   "min_value",
+   "policy_id"
+  ],
+  "core/forecast-dimension-audience.json#": [
+   "audience_id",
+   "audience_name",
+   "audience_source",
+   "kind"
+  ],
+  "core/forecast-dimension-device-platform.json#": [
+   "device_platform",
+   "kind"
+  ],
+  "core/forecast-dimension-device-type.json#": [
+   "device_type",
+   "kind"
+  ],
+  "core/forecast-dimension-geo.json#": [
+   "country",
+   "geo_code",
+   "geo_level",
+   "geo_name",
+   "kind",
+   "system"
+  ],
+  "core/forecast-dimension-placement.json#": [
+   "kind",
+   "placement_name",
+   "placement_ref"
+  ],
+  "core/forecast-dimension-signal.json#": [
+   "kind",
+   "presence",
+   "signal_id",
+   "signal_name",
+   "signal_ref",
+   "signal_value",
+   "signal_value_name"
+  ],
+  "core/forecast-dimension-time.json#": [
+   "end_time",
+   "kind",
+   "start_time"
+  ],
+  "core/forecast-range.json#": [
+   "high",
+   "low",
+   "mid"
+  ],
+  "core/forecast-rate-range.json#/allOf/1": [
+   "high",
+   "low",
+   "mid"
+  ],
+  "core/format-id.json#": [
+   "agent_url",
+   "duration_ms",
+   "height",
+   "id",
+   "pixel_ratio",
+   "width"
+  ],
+  "core/format-option-ref.json#/oneOf/0": [
+   "format_option_id",
+   "publisher_domain",
+   "scope"
+  ],
+  "core/format-option-ref.json#/oneOf/1": [
+   "format_option_id",
+   "publisher_domain",
+   "scope"
+  ],
+  "core/frequency-cap-requirements.json#": [
+   "mutable_fields",
+   "supported_control_modes",
+   "supported_per_units",
+   "supported_suppression_units",
+   "supported_window_units"
+  ],
+  "core/frequency-cap.json#": [
+   "max_impressions",
+   "per",
+   "suppress",
+   "suppress_minutes",
+   "window"
+  ],
+  "core/geo-metro.json#": [
+   "system",
+   "values"
+  ],
+  "core/geo-place-area.json#": [
+   "country",
+   "ext",
+   "place_type",
+   "system",
+   "system_version",
+   "value_labels",
+   "values"
+  ],
+  "core/geo-place-requirement.json#": [
+   "systems"
+  ],
+  "core/geo-place-requirement.json#/definitions/catalogRequirement": [
+   "countries",
+   "system_versions"
+  ],
+  "core/geo-region-requirement.json#": [
+   "countries"
+  ],
+  "core/geo-region-requirement.json#/properties/countries/additionalProperties/anyOf/0": [
+   "all_values"
+  ],
+  "core/geo-region-requirement.json#/properties/countries/additionalProperties/anyOf/1": [
+   "values"
+  ],
+  "core/industry-identifier.json#": [
+   "type",
+   "value"
+  ],
+  "core/insertion-order.json#": [
+   "io_id",
+   "requires_signature",
+   "signing_url",
+   "terms",
+   "terms_url"
+  ],
+  "core/insertion-order.json#/properties/terms": [
+   "advertiser",
+   "flight_end",
+   "flight_start",
+   "payment_terms",
+   "publisher",
+   "total_budget"
+  ],
+  "core/insertion-order.json#/properties/terms/properties/total_budget": [
+   "amount",
+   "currency"
+  ],
+  "core/keyword-target.json#": [
+   "bid_price",
+   "keyword",
+   "match_type"
+  ],
+  "core/macro-declaration.json#": [
+   "declaration_id",
+   "dialect",
+   "dialect_namespace",
+   "dialect_revision",
+   "dialect_semantic",
+   "encoding",
+   "location",
+   "mapping_status",
+   "operation",
+   "performed_by",
+   "required",
+   "token",
+   "translation_target",
+   "unavailable_behavior",
+   "universal_semantic"
+  ],
+  "core/macro-declaration.json#/properties/location": [
+   "context",
+   "field",
+   "occurrence"
+  ],
+  "core/macro-encoding.json#": [
+   "depth",
+   "kind"
+  ],
+  "core/macro-resolution-capability.json#": [
+   "dialect",
+   "dialect_namespace",
+   "dialect_revision",
+   "dialect_semantic",
+   "mapping_status",
+   "operation",
+   "performed_by",
+   "supported_contexts",
+   "supported_encodings",
+   "translation_target",
+   "universal_semantic"
+  ],
+  "core/macro-translation-target.json#": [
+   "dialect",
+   "dialect_namespace",
+   "dialect_revision",
+   "dialect_semantic",
+   "encoding",
+   "mapping_status",
+   "next_operation",
+   "performed_by",
+   "token",
+   "universal_semantic"
+  ],
+  "core/measurement-terms.json#": [
+   "billing_measurement",
+   "makegood_policy"
+  ],
+  "core/measurement-terms.json#/properties/billing_measurement": [
+   "finalization_deadline_hours",
+   "max_variance_percent",
+   "measurement_window",
+   "vendor"
+  ],
+  "core/measurement-terms.json#/properties/makegood_policy": [
+   "available_remedies"
+  ],
+  "core/media-buy-features.json#": [
+   "bidding_policy",
+   "catalog_item_availability_updates",
+   "catalog_management",
+   "committed_metrics_supported",
+   "inline_creative_management",
+   "property_list_filtering",
+   "seller_optimized_budget",
+   "seller_optimized_min_spend_targets",
+   "seller_optimized_package_budgets",
+   "seller_optimized_package_pacing"
+  ],
+  "core/media-buy-frequency-cap-requirement.json#/allOf/1": [
+   "supported_control_modes"
+  ],
+  "core/media-buy-support-requirements.json#": [
+   "frequency_cap",
+   "frequency_cap_constraints"
+  ],
+  "core/negative-keyword.json#": [
+   "keyword",
+   "match_type"
+  ],
+  "core/notification-config.json#": [
+   "active",
+   "authentication",
+   "event_types",
+   "ext",
+   "product_payload_view",
+   "subscriber_id",
+   "url"
+  ],
+  "core/notification-config.json#/properties/authentication": [
+   "credentials",
+   "schemes"
+  ],
+  "core/operator-identity.json#": [
+   "operator",
+   "operator_unit"
+  ],
+  "core/operator-unit.json#": [
+   "id",
+   "name"
+  ],
+  "core/opportunity-context.json#": [
+   "close_detail",
+   "close_reason",
+   "intent",
+   "opportunity_id",
+   "phase",
+   "planning_horizon",
+   "response_deadline",
+   "status"
+  ],
+  "core/optimization-goal.json#/oneOf/0": [
+   "kind",
+   "metric",
+   "priority",
+   "reach_unit",
+   "standard",
+   "target",
+   "target_frequency",
+   "vendor",
+   "view_duration_seconds"
+  ],
+  "core/optimization-goal.json#/oneOf/0/properties/target/oneOf/0": [
+   "kind",
+   "value"
+  ],
+  "core/optimization-goal.json#/oneOf/0/properties/target/oneOf/1": [
+   "kind",
+   "value"
+  ],
+  "core/optimization-goal.json#/oneOf/0/properties/target_frequency": [
+   "max",
+   "min",
+   "window"
+  ],
+  "core/optimization-goal.json#/oneOf/1": [
+   "attribution_window",
+   "event_sources",
+   "kind",
+   "priority",
+   "target"
+  ],
+  "core/optimization-goal.json#/oneOf/1/properties/event_sources/items": [
+   "custom_event_name",
+   "event_source_id",
+   "event_type",
+   "value_factor",
+   "value_field"
+  ],
+  "core/optimization-goal.json#/oneOf/1/properties/target/oneOf/0": [
+   "kind",
+   "value"
+  ],
+  "core/optimization-goal.json#/oneOf/1/properties/target/oneOf/1": [
+   "kind",
+   "value"
+  ],
+  "core/optimization-goal.json#/oneOf/1/properties/target/oneOf/2": [
+   "kind"
+  ],
+  "core/optimization-goal.json#/oneOf/2": [
+   "kind",
+   "metric_id",
+   "priority",
+   "target",
+   "vendor"
+  ],
+  "core/optimization-goal.json#/oneOf/2/properties/target/oneOf/0": [
+   "kind",
+   "value"
+  ],
+  "core/optimization-goal.json#/oneOf/2/properties/target/oneOf/1": [
+   "kind",
+   "value"
+  ],
+  "core/outcome-target-cost-per.json#": [
+   "amount",
+   "currency",
+   "strength"
+  ],
+  "core/package-signal-targeting-group.json#": [
+   "operator",
+   "signals"
+  ],
+  "core/package-signal-targeting-groups.json#": [
+   "groups",
+   "operator"
+  ],
+  "core/package-signal-targeting.json#": [
+   "activation_key",
+   "pricing_option_id",
+   "signal_agent_segment_id"
+  ],
+  "core/pagination-request.json#": [
+   "cursor",
+   "max_results"
+  ],
+  "core/performance-feedback-assertion.json#": [
+   "as_of",
+   "baseline",
+   "creative_id",
+   "evidence",
+   "evidence_ref",
+   "feedback_source",
+   "final",
+   "measurement_period",
+   "media_buy_id",
+   "methodology",
+   "methodology_version",
+   "metric",
+   "metric_type",
+   "package_id",
+   "performance_index",
+   "producer",
+   "study_ref",
+   "supersedes_feedback_id",
+   "vendor"
+  ],
+  "core/performance-feedback-assertion.json#/properties/evidence": [
+   "confidence_interval",
+   "sample_size"
+  ],
+  "core/performance-feedback-assertion.json#/properties/evidence/properties/confidence_interval": [
+   "level",
+   "lower",
+   "upper"
+  ],
+  "core/performance-feedback-metric.json#/oneOf/0": [
+   "metric_id",
+   "qualifier",
+   "scope"
+  ],
+  "core/performance-feedback-metric.json#/oneOf/0/properties/qualifier": [
+   "attribution_methodology",
+   "attribution_window",
+   "completion_source",
+   "lift_dimension",
+   "viewability_standard"
+  ],
+  "core/performance-feedback-metric.json#/oneOf/1": [
+   "metric_id",
+   "qualifier",
+   "scope",
+   "vendor"
+  ],
+  "core/performance-feedback-metric.json#/oneOf/1/properties/qualifier": [
+   "attribution_methodology",
+   "attribution_window",
+   "completion_source",
+   "lift_dimension",
+   "viewability_standard"
+  ],
+  "core/performance-standard.json#": [
+   "metric",
+   "standard",
+   "threshold",
+   "vendor"
+  ],
+  "core/placement-identity.json#/oneOf/0": [
+   "kind",
+   "placement_id",
+   "publisher_domain"
+  ],
+  "core/placement-identity.json#/oneOf/1": [
+   "kind",
+   "placement_id",
+   "seller_agent"
+  ],
+  "core/placement-ref.json#": [
+   "placement_id",
+   "publisher_domain"
+  ],
+  "core/placement-selection.json#/oneOf/0": [
+   "ext",
+   "mode",
+   "placement_refs"
+  ],
+  "core/placement-selection.json#/oneOf/1": [
+   "ext",
+   "mode"
+  ],
+  "core/planned-delivery.json#": [
+   "audience_summary",
+   "audience_targeting",
+   "bidding",
+   "budget_allocation",
+   "budget_cap_timezone",
+   "channels",
+   "currency",
+   "daily_budget_cap",
+   "end_time",
+   "enforced_policies",
+   "ext",
+   "frequency_cap",
+   "geo",
+   "media_buy_id",
+   "pacing",
+   "proposal_id",
+   "proposal_terms_digest",
+   "start_time",
+   "total_budget"
+  ],
+  "core/planned-delivery.json#/properties/geo": [
+   "countries",
+   "regions"
+  ],
+  "core/platform-extension-ref.json#": [
+   "digest",
+   "uri"
+  ],
+  "core/positive-postal-area-support.json#/allOf/1": [
+   "at_plz",
+   "au_postcode",
+   "ca_fsa",
+   "ca_full",
+   "ch_plz",
+   "de_plz",
+   "fr_code_postal",
+   "gb_full",
+   "gb_outward",
+   "us_zip",
+   "us_zip_plus_four"
+  ],
+  "core/postal-area-support.json#": [
+   "AT",
+   "AU",
+   "BR",
+   "CA",
+   "CH",
+   "DE",
+   "FR",
+   "GB",
+   "IN",
+   "US",
+   "ZA",
+   "at_plz",
+   "au_postcode",
+   "ca_fsa",
+   "ca_full",
+   "ch_plz",
+   "de_plz",
+   "fr_code_postal",
+   "gb_full",
+   "gb_outward",
+   "us_zip",
+   "us_zip_plus_four"
+  ],
+  "core/postal-area.json#/anyOf/0": [
+   "country",
+   "system",
+   "values"
+  ],
+  "core/postal-area.json#/anyOf/1": [
+   "system",
+   "values"
+  ],
+  "core/postal-country-system.json#": [
+   "country",
+   "system"
+  ],
+  "core/postal-country-system.json#/anyOf/0": [
+   "country",
+   "system"
+  ],
+  "core/postal-country-system.json#/anyOf/1": [
+   "country",
+   "system"
+  ],
+  "core/postal-country-system.json#/anyOf/2": [
+   "country",
+   "system"
+  ],
+  "core/postal-country-system.json#/anyOf/3": [
+   "country",
+   "system"
+  ],
+  "core/postal-country-system.json#/anyOf/4": [
+   "country",
+   "system"
+  ],
+  "core/postal-country-system.json#/anyOf/5": [
+   "country",
+   "system"
+  ],
+  "core/postal-country-system.json#/anyOf/6": [
+   "country",
+   "system"
+  ],
+  "core/postal-country-system.json#/anyOf/7": [
+   "country",
+   "system"
+  ],
+  "core/postal-country-system.json#/anyOf/8": [
+   "country",
+   "system"
+  ],
+  "core/postal-country-system.json#/anyOf/9": [
+   "country",
+   "system"
+  ],
+  "core/product-audience-evidence-requirements.json#": [
+   "accepted_attestation_claim_types",
+   "accepted_attestation_issuers",
+   "accepted_evidence_types",
+   "accepted_methodologies",
+   "accepted_providers",
+   "accepted_resolution_methods",
+   "accepted_subject_types",
+   "evidence_presence",
+   "excluded_methodologies",
+   "excluded_providers",
+   "ext",
+   "independent_attestation_required",
+   "maximum_age",
+   "methodology_documentation_required",
+   "minimum_confidence",
+   "requirement_mode"
+  ],
+  "core/product-audience-evidence-requirements.json#/properties/accepted_attestation_issuers/items/oneOf/0": [
+   "brand",
+   "ext",
+   "type"
+  ],
+  "core/product-audience-evidence-requirements.json#/properties/accepted_attestation_issuers/items/oneOf/1": [
+   "agent_url",
+   "ext",
+   "type"
+  ],
+  "core/product-audience-evidence-requirements.json#/properties/accepted_attestation_issuers/items/oneOf/2": [
+   "ext",
+   "origin",
+   "type"
+  ],
+  "core/product-audience-evidence-requirements.json#/properties/maximum_age/allOf/1": [
+   "unit"
+  ],
+  "core/product-filters.json#": [
+   "audience_activation_methods",
+   "audience_evidence_requirements",
+   "audio_distribution_types",
+   "budget_range",
+   "channels",
+   "countries",
+   "delivery_type",
+   "end_date",
+   "exclusivity",
+   "ext",
+   "format_ids",
+   "format_kinds",
+   "format_option_refs",
+   "geo_proximity",
+   "is_fixed_price",
+   "keywords",
+   "metros",
+   "min_exposures",
+   "postal_areas",
+   "pricing_currencies",
+   "pricing_structures",
+   "regions",
+   "required_axe_integrations",
+   "required_features",
+   "required_geo_targeting",
+   "required_metrics",
+   "required_performance_standards",
+   "required_vendor_metrics",
+   "signal_targeting",
+   "social_placement_surfaces",
+   "sponsored_placement_types",
+   "standard_formats_only",
+   "start_date",
+   "trusted_match",
+   "video_placement_types"
+  ],
+  "core/product-filters.json#/properties/audience_activation_methods/items/oneOf/0": [
+   "pattern"
+  ],
+  "core/product-filters.json#/properties/audience_activation_methods/items/oneOf/1": [
+   "buyer_agent",
+   "pattern"
+  ],
+  "core/product-filters.json#/properties/audience_activation_methods/items/oneOf/1/properties/buyer_agent": [
+   "agent_url"
+  ],
+  "core/product-filters.json#/properties/audience_activation_methods/items/oneOf/2": [
+   "directions",
+   "pattern",
+   "transport",
+   "vendor"
+  ],
+  "core/product-filters.json#/properties/audience_activation_methods/items/oneOf/3": [
+   "pattern",
+   "vendor"
+  ],
+  "core/product-filters.json#/properties/audience_activation_methods/items/oneOf/4": [
+   "pattern",
+   "vendor"
+  ],
+  "core/product-filters.json#/properties/audience_activation_methods/items/oneOf/5": [
+   "pattern",
+   "vendor"
+  ],
+  "core/product-filters.json#/properties/budget_range": [
+   "currency",
+   "max",
+   "min"
+  ],
+  "core/product-filters.json#/properties/geo_proximity/items": [
+   "geometry",
+   "label",
+   "lat",
+   "lng",
+   "radius",
+   "transport_mode",
+   "travel_time"
+  ],
+  "core/product-filters.json#/properties/geo_proximity/items/properties/geometry": [
+   "coordinates",
+   "type"
+  ],
+  "core/product-filters.json#/properties/geo_proximity/items/properties/radius": [
+   "unit",
+   "value"
+  ],
+  "core/product-filters.json#/properties/geo_proximity/items/properties/travel_time": [
+   "unit",
+   "value"
+  ],
+  "core/product-filters.json#/properties/keywords/items": [
+   "keyword",
+   "match_type"
+  ],
+  "core/product-filters.json#/properties/metros/items": [
+   "code",
+   "system"
+  ],
+  "core/product-filters.json#/properties/required_geo_targeting/items": [
+   "country",
+   "level",
+   "system"
+  ],
+  "core/product-filters.json#/properties/required_vendor_metrics/items": [
+   "metric_id",
+   "vendor"
+  ],
+  "core/product-filters.json#/properties/signal_targeting/items": [
+   "targeting_mode"
+  ],
+  "core/product-filters.json#/properties/trusted_match": [
+   "providers",
+   "response_types"
+  ],
+  "core/product-filters.json#/properties/trusted_match/properties/providers/items": [
+   "agent_url",
+   "context_match",
+   "identity_match"
+  ],
+  "core/product-format-declaration.json#": [
+   "applies_to_channels",
+   "canonical_formats_only",
+   "display_name",
+   "experimental",
+   "format_option_id",
+   "format_schema",
+   "format_shape",
+   "locale_policy",
+   "macro_resolution_capabilities",
+   "publisher_domain",
+   "sample_render_url",
+   "seller_preference",
+   "technical_requirements_complete",
+   "tracker_execution_contract",
+   "v1_format_ref"
+  ],
+  "core/product-format-declaration.json#/oneOf/0": [
+   "format_kind",
+   "params"
+  ],
+  "core/product-format-declaration.json#/oneOf/1": [
+   "format_kind",
+   "params"
+  ],
+  "core/product-format-declaration.json#/oneOf/10": [
+   "format_kind",
+   "params"
+  ],
+  "core/product-format-declaration.json#/oneOf/11": [
+   "format_kind",
+   "params"
+  ],
+  "core/product-format-declaration.json#/oneOf/12": [
+   "format_kind",
+   "params"
+  ],
+  "core/product-format-declaration.json#/oneOf/13": [
+   "format_kind",
+   "params"
+  ],
+  "core/product-format-declaration.json#/oneOf/14": [
+   "format_kind",
+   "params"
+  ],
+  "core/product-format-declaration.json#/oneOf/15": [
+   "format_kind",
+   "params"
+  ],
+  "core/product-format-declaration.json#/oneOf/2": [
+   "format_kind",
+   "params"
+  ],
+  "core/product-format-declaration.json#/oneOf/3": [
+   "format_kind",
+   "params"
+  ],
+  "core/product-format-declaration.json#/oneOf/4": [
+   "format_kind",
+   "params"
+  ],
+  "core/product-format-declaration.json#/oneOf/5": [
+   "format_kind",
+   "params"
+  ],
+  "core/product-format-declaration.json#/oneOf/6": [
+   "format_kind",
+   "params"
+  ],
+  "core/product-format-declaration.json#/oneOf/7": [
+   "format_kind",
+   "params"
+  ],
+  "core/product-format-declaration.json#/oneOf/8": [
+   "format_kind",
+   "params"
+  ],
+  "core/product-format-declaration.json#/oneOf/9": [
+   "format_kind",
+   "params"
+  ],
+  "core/product-offer-filters.json#": [
+   "audience_evidence_requirements",
+   "audio_distribution_types",
+   "availability_horizon",
+   "budget_range",
+   "channels",
+   "countries",
+   "delivery_type",
+   "end_date",
+   "exclusivity",
+   "ext",
+   "format_kinds",
+   "format_option_refs",
+   "geo_proximity",
+   "is_fixed_price",
+   "metros",
+   "min_exposures",
+   "postal_areas",
+   "pricing_currencies",
+   "pricing_structures",
+   "property_list",
+   "regions",
+   "required_features",
+   "required_metrics",
+   "required_performance_standards",
+   "required_vendor_metrics",
+   "social_placement_surfaces",
+   "sponsored_placement_types",
+   "standard_formats_only",
+   "start_date",
+   "trusted_match",
+   "video_placement_types"
+  ],
+  "core/product-offer-filters.json#/properties/availability_horizon": [
+   "end_time",
+   "start_time"
+  ],
+  "core/product-offer-filters.json#/properties/metros/items": [
+   "code",
+   "system"
+  ],
+  "core/product-offer-filters.json#/properties/required_performance_standards/items": [
+   "metric",
+   "standard",
+   "threshold",
+   "vendor"
+  ],
+  "core/product-offer-filters.json#/properties/required_vendor_metrics/items": [
+   "metric_id",
+   "vendor"
+  ],
+  "core/product-offer-filters.json#/properties/trusted_match": [
+   "providers",
+   "response_types"
+  ],
+  "core/product-offer-filters.json#/properties/trusted_match/properties/providers/items": [
+   "agent_url",
+   "context_match",
+   "identity_match"
+  ],
+  "core/property-list-ref.json#": [
+   "agent_url",
+   "auth_token",
+   "list_id"
+  ],
+  "core/provenance.json#": [
+   "ai_tool",
+   "c2pa",
+   "created_time",
+   "declared_at",
+   "declared_by",
+   "digital_source_type",
+   "disclosure",
+   "embedded_provenance",
+   "ext",
+   "human_oversight",
+   "synthetic_depiction",
+   "verification",
+   "watermarks"
+  ],
+  "core/provenance.json#/properties/ai_tool": [
+   "name",
+   "provider",
+   "version"
+  ],
+  "core/provenance.json#/properties/c2pa": [
+   "manifest_url"
+  ],
+  "core/provenance.json#/properties/declared_by": [
+   "agent_url",
+   "role"
+  ],
+  "core/provenance.json#/properties/disclosure": [
+   "jurisdictions",
+   "required"
+  ],
+  "core/provenance.json#/properties/disclosure/properties/jurisdictions/items": [
+   "country",
+   "label_text",
+   "region",
+   "regulation",
+   "render_guidance"
+  ],
+  "core/provenance.json#/properties/disclosure/properties/jurisdictions/items/properties/render_guidance": [
+   "ext",
+   "min_duration_ms",
+   "persistence",
+   "positions"
+  ],
+  "core/provenance.json#/properties/embedded_provenance/items": [
+   "embedded_at",
+   "method",
+   "provider",
+   "standard",
+   "verify_agent"
+  ],
+  "core/provenance.json#/properties/embedded_provenance/items/properties/verify_agent": [
+   "agent_url",
+   "feature_id"
+  ],
+  "core/provenance.json#/properties/verification/items": [
+   "confidence",
+   "details_url",
+   "result",
+   "verified_by",
+   "verified_time"
+  ],
+  "core/provenance.json#/properties/watermarks/items": [
+   "c2pa_action",
+   "embedded_at",
+   "media_type",
+   "provider",
+   "verify_agent"
+  ],
+  "core/provenance.json#/properties/watermarks/items/properties/verify_agent": [
+   "agent_url",
+   "feature_id"
+  ],
+  "core/push-notification-config.json#": [
+   "authentication",
+   "operation_id",
+   "token",
+   "url"
+  ],
+  "core/push-notification-config.json#/properties/authentication": [
+   "credentials",
+   "schemes"
+  ],
+  "core/reference-asset.json#": [
+   "description",
+   "role",
+   "url"
+  ],
+  "core/reporting-adjustment-receipt.json#": [
+   "adjusts_reporting_revision_id",
+   "observed_adjustment_sha256",
+   "observed_at",
+   "received_at",
+   "rejection_codes",
+   "reporting_adjustment_id",
+   "reporting_receipt_id",
+   "status",
+   "supersedes_reporting_receipt_id"
+  ],
+  "core/reporting-canonical-content-digest.json#": [
+   "algorithm",
+   "canonicalization_id",
+   "canonicalization_sha256",
+   "canonicalization_uri",
+   "value"
+  ],
+  "core/reporting-consumer-status.json#": [
+   "consumer_commit_ref",
+   "consumer_status",
+   "delivery_config_id",
+   "delivery_config_version",
+   "failure_code",
+   "mismatch_code",
+   "observed_revision_content_sha256",
+   "period",
+   "recorded_at",
+   "report_definition_id",
+   "reporting_obligation_id",
+   "reporting_revision_id",
+   "reporting_status_id",
+   "seller_ledger_as_of",
+   "seller_ledger_snapshot_id",
+   "status_as_of",
+   "supersedes_reporting_status_id"
+  ],
+  "core/reporting-consumer-status.json#/properties/period": [
+   "end",
+   "source_timezone",
+   "start"
+  ],
+  "core/reporting-control-total.json#/oneOf/0": [
+   "name",
+   "unit",
+   "value",
+   "value_type"
+  ],
+  "core/reporting-control-total.json#/oneOf/1": [
+   "name",
+   "unit",
+   "value",
+   "value_type"
+  ],
+  "core/reporting-dataset-share-destination.json#/oneOf/0": [
+   "destination_ref",
+   "mode"
+  ],
+  "core/reporting-dataset-share-destination.json#/oneOf/1": [
+   "access_mode",
+   "mode",
+   "provider",
+   "recipient"
+  ],
+  "core/reporting-dataset-share-destination.json#/oneOf/1/properties/provider": [
+   "domain"
+  ],
+  "core/reporting-dataset-share-destination.json#/oneOf/1/properties/recipient": [
+   "cloud",
+   "identity",
+   "region"
+  ],
+  "core/reporting-delivery-config.json#": [
+   "active",
+   "authoritative_party",
+   "coverage_requirement",
+   "delivery_config_id",
+   "delivery_config_version",
+   "feed_purpose",
+   "method",
+   "offering_id",
+   "reconciliation_mode",
+   "report_definition_id",
+   "reporting_profile",
+   "required_finality",
+   "revocation_effective_at",
+   "schedule",
+   "scope"
+  ],
+  "core/reporting-delivery-config.json#/properties/scope": [
+   "all_media_buys",
+   "media_buy_ids"
+  ],
+  "core/reporting-delivery-method.json#/oneOf/0": [
+   "destination",
+   "format",
+   "orchestration",
+   "pattern",
+   "transport"
+  ],
+  "core/reporting-delivery-method.json#/oneOf/1": [
+   "destination",
+   "orchestration",
+   "pattern",
+   "transport"
+  ],
+  "core/reporting-delivery-method.json#/oneOf/2": [
+   "destination",
+   "orchestration",
+   "pattern",
+   "transport"
+  ],
+  "core/reporting-receipt.json#": [
+   "consumer_commit_ref",
+   "observed_at",
+   "observed_canonical_content_digest",
+   "observed_control_totals",
+   "observed_manifest_sha256",
+   "observed_native_version_ref",
+   "observed_row_count",
+   "received_at",
+   "rejection_codes",
+   "reporting_materialization_id",
+   "reporting_obligation_id",
+   "reporting_receipt_id",
+   "reporting_revision_id",
+   "status",
+   "supersedes_reporting_receipt_id",
+   "verification_profile"
+  ],
+  "core/reporting-schedule.json#": [
+   "alignment",
+   "delivery_sla",
+   "period_anchor",
+   "period_duration",
+   "period_timezone"
+  ],
+  "core/reporting-webhook.json#": [
+   "authentication",
+   "reporting_frequency",
+   "requested_metrics",
+   "token",
+   "url"
+  ],
+  "core/reporting-webhook.json#/properties/authentication": [
+   "credentials",
+   "schemes"
+  ],
+  "core/reporting-write-destination.json#/oneOf/0": [
+   "destination_ref",
+   "mode"
+  ],
+  "core/reporting-write-destination.json#/oneOf/1": [
+   "access_mode",
+   "location",
+   "mode",
+   "provider"
+  ],
+  "core/reporting-write-destination.json#/oneOf/1/properties/provider": [
+   "domain"
+  ],
+  "core/representation-destination.json#": [
+   "execution_daast_version",
+   "execution_vast_version",
+   "format_option",
+   "placement_refs",
+   "product_id"
+  ],
+  "core/representation-selection.json#": [
+   "creative_id",
+   "execution_daast_version",
+   "execution_vast_version",
+   "resolved_by",
+   "revision_content_digest",
+   "revision_id",
+   "selected_output_digest",
+   "selected_representation_id",
+   "strategy"
+  ],
+  "core/rights-constraint.json#": [
+   "approval_status",
+   "attestation_refs",
+   "content_digest",
+   "countries",
+   "creative_approval_required",
+   "disclosure",
+   "excluded_countries",
+   "ext",
+   "grant_status",
+   "impression_cap",
+   "restrictions",
+   "right_type",
+   "rights_agent",
+   "rights_holder",
+   "rights_id",
+   "uses",
+   "valid_from",
+   "valid_until",
+   "verification_url"
+  ],
+  "core/rights-constraint.json#/properties/attestation_refs/items/allOf/1": [
+   "claim_type",
+   "issuer",
+   "subject"
+  ],
+  "core/rights-constraint.json#/properties/attestation_refs/items/allOf/1/properties/issuer": [
+   "brand",
+   "type"
+  ],
+  "core/rights-constraint.json#/properties/attestation_refs/items/allOf/1/properties/subject": [
+   "resource_type",
+   "type"
+  ],
+  "core/rights-constraint.json#/properties/disclosure": [
+   "required",
+   "text"
+  ],
+  "core/rights-constraint.json#/properties/rights_agent": [
+   "id",
+   "url"
+  ],
+  "core/seller-agent-ref.json#": [
+   "agent_url",
+   "id"
+  ],
+  "core/signal-filters.json#": [
+   "catalog_types",
+   "data_providers",
+   "ext",
+   "max_cpm",
+   "max_percent",
+   "min_coverage_percentage"
+  ],
+  "core/signal-id.json#/oneOf/0": [
+   "data_provider_domain",
+   "id",
+   "source"
+  ],
+  "core/signal-id.json#/oneOf/1": [
+   "agent_url",
+   "id",
+   "source"
+  ],
+  "core/signal-ref.json#/oneOf/0": [
+   "scope",
+   "signal_id"
+  ],
+  "core/signal-ref.json#/oneOf/1": [
+   "data_provider_domain",
+   "scope",
+   "signal_id"
+  ],
+  "core/signal-ref.json#/oneOf/2": [
+   "scope",
+   "signal_id",
+   "signal_source_url"
+  ],
+  "core/signal-targeting-expression.json#/oneOf/0": [
+   "signal_ref",
+   "value",
+   "value_type"
+  ],
+  "core/signal-targeting-expression.json#/oneOf/1": [
+   "signal_ref",
+   "value_type",
+   "values"
+  ],
+  "core/signal-targeting-expression.json#/oneOf/2": [
+   "max_value",
+   "min_value",
+   "signal_ref",
+   "value_type"
+  ],
+  "core/signal-targeting.json#/oneOf/0": [
+   "signal_id",
+   "signal_ref",
+   "value",
+   "value_type"
+  ],
+  "core/signal-targeting.json#/oneOf/1": [
+   "signal_id",
+   "signal_ref",
+   "value_type",
+   "values"
+  ],
+  "core/signal-targeting.json#/oneOf/2": [
+   "max_value",
+   "min_value",
+   "signal_id",
+   "signal_ref",
+   "value_type"
+  ],
+  "core/sla-window.json#": [
+   "completion_max",
+   "response_max"
+  ],
+  "core/targeting-input.json#": [
+   "age_restriction",
+   "audience_exclude",
+   "audience_include",
+   "axe_exclude_segment",
+   "axe_include_segment",
+   "browser",
+   "browser_exclude",
+   "collection_list",
+   "collection_list_exclude",
+   "collection_selection",
+   "daypart_targets",
+   "demographics",
+   "device_platform",
+   "device_platform_exclude",
+   "device_type",
+   "device_type_exclude",
+   "frequency_cap",
+   "geo_countries",
+   "geo_countries_exclude",
+   "geo_metros",
+   "geo_metros_exclude",
+   "geo_places",
+   "geo_places_exclude",
+   "geo_postal_areas",
+   "geo_postal_areas_exclude",
+   "geo_proximity",
+   "geo_regions",
+   "geo_regions_exclude",
+   "keyword_targets",
+   "language",
+   "negative_keywords",
+   "placement_selection",
+   "property_list",
+   "property_list_exclude",
+   "signal_targeting",
+   "signal_targeting_groups",
+   "store_catchments"
+  ],
+  "core/targeting-input.json#/properties/keyword_targets/items": [
+   "bid_price",
+   "keyword",
+   "match_type"
+  ],
+  "core/targeting-overlay-requirements.json#": [
+   "age_restriction",
+   "audience_exclude",
+   "audience_include",
+   "browser",
+   "browser_exclude",
+   "collection_list",
+   "collection_list_exclude",
+   "daypart_targets",
+   "demographics",
+   "device_platform",
+   "device_platform_exclude",
+   "device_type",
+   "device_type_exclude",
+   "ext",
+   "frequency_cap",
+   "frequency_cap_support",
+   "geo_countries",
+   "geo_countries_exclude",
+   "geo_metros",
+   "geo_metros_exclude",
+   "geo_places",
+   "geo_places_exclude",
+   "geo_postal_areas",
+   "geo_postal_areas_exclude",
+   "geo_proximity",
+   "geo_regions",
+   "geo_regions_exclude",
+   "keyword_targets",
+   "language",
+   "negative_keywords",
+   "placement_selection",
+   "property_list",
+   "property_list_exclude",
+   "signal_targeting_groups",
+   "store_catchments"
+  ],
+  "core/targeting-overlay-requirements.json#/definitions/browserRequirement/anyOf/1": [
+   "families"
+  ],
+  "core/targeting-overlay-requirements.json#/definitions/daypartRequirement/anyOf/1": [
+   "iana_timezones",
+   "timezone_modes"
+  ],
+  "core/targeting-overlay-requirements.json#/definitions/keywordRequirement/anyOf/1": [
+   "supported_match_types"
+  ],
+  "core/targeting-overlay-requirements.json#/definitions/metroRequirement/anyOf/1": [
+   "systems"
+  ],
+  "core/targeting-overlay-requirements.json#/properties/demographics/anyOf/1": [
+   "age"
+  ],
+  "core/targeting-overlay-requirements.json#/properties/geo_proximity/anyOf/1": [
+   "geometry",
+   "radius",
+   "transport_modes",
+   "travel_time"
+  ],
+  "core/targeting.json#": [
+   "age_restriction",
+   "audience_exclude",
+   "audience_include",
+   "axe_exclude_segment",
+   "axe_include_segment",
+   "browser",
+   "browser_exclude",
+   "collection_list",
+   "collection_list_exclude",
+   "collection_selection",
+   "daypart_targets",
+   "demographics",
+   "device_platform",
+   "device_platform_exclude",
+   "device_type",
+   "device_type_exclude",
+   "frequency_cap",
+   "geo_countries",
+   "geo_countries_exclude",
+   "geo_metros",
+   "geo_metros_exclude",
+   "geo_places",
+   "geo_places_exclude",
+   "geo_postal_areas",
+   "geo_postal_areas_exclude",
+   "geo_proximity",
+   "geo_regions",
+   "geo_regions_exclude",
+   "keyword_targets",
+   "language",
+   "negative_keywords",
+   "placement_selection",
+   "property_list",
+   "property_list_exclude",
+   "signal_targeting",
+   "signal_targeting_groups",
+   "store_catchments"
+  ],
+  "core/targeting.json#/properties/age_restriction": [
+   "accepted_methods",
+   "min",
+   "verification_required"
+  ],
+  "core/targeting.json#/properties/geo_metros_exclude/items": [
+   "system",
+   "values"
+  ],
+  "core/targeting.json#/properties/geo_proximity/items": [
+   "ext",
+   "geometry",
+   "label",
+   "lat",
+   "lng",
+   "radius",
+   "transport_mode",
+   "travel_time"
+  ],
+  "core/targeting.json#/properties/geo_proximity/items/properties/geometry": [
+   "coordinates",
+   "type"
+  ],
+  "core/targeting.json#/properties/geo_proximity/items/properties/radius": [
+   "unit",
+   "value"
+  ],
+  "core/targeting.json#/properties/geo_proximity/items/properties/travel_time": [
+   "unit",
+   "value"
+  ],
+  "core/targeting.json#/properties/keyword_targets/items": [
+   "bid_price",
+   "keyword",
+   "match_type"
+  ],
+  "core/targeting.json#/properties/store_catchments/items": [
+   "catalog_id",
+   "catchment_ids",
+   "store_ids"
+  ],
+  "core/tracker-execution-contract.json#": [
+   "complete",
+   "honored"
+  ],
+  "core/tracker-execution-selector.json#/oneOf/0": [
+   "asset_type",
+   "custom_event_name",
+   "event",
+   "execution_actor",
+   "firing_paths",
+   "method",
+   "selector_id"
+  ],
+  "core/tracker-execution-selector.json#/oneOf/1": [
+   "asset_type",
+   "execution_actor",
+   "firing_paths",
+   "offset",
+   "selector_id",
+   "target",
+   "vast_event",
+   "vast_versions"
+  ],
+  "core/tracker-execution-selector.json#/oneOf/2": [
+   "asset_type",
+   "daast_event",
+   "daast_versions",
+   "execution_actor",
+   "firing_paths",
+   "offset",
+   "selector_id",
+   "target"
+  ],
+  "core/user-match.json#": [
+   "click_id",
+   "click_id_type",
+   "client_ip",
+   "client_user_agent",
+   "ext",
+   "hashed_email",
+   "hashed_phone",
+   "uids"
+  ],
+  "core/user-match.json#/properties/uids/items": [
+   "type",
+   "value"
+  ],
+  "core/vast-media-file-requirements.json#": [
+   "codecs",
+   "containers",
+   "delivery_methods",
+   "max_bitrate_kbps",
+   "max_file_size_bytes",
+   "max_height",
+   "max_width",
+   "mime_types",
+   "min_bitrate_kbps",
+   "min_height",
+   "min_width"
+  ],
+  "core/vast-tracker-constraints.json#": [
+   "offset",
+   "target",
+   "vast_event",
+   "vast_versions"
+  ],
+  "core/version-envelope.json#": [
+   "adcp_major_version",
+   "adcp_version"
+  ],
+  "creative/list-creative-formats-request.json#": [
+   "account",
+   "asset_types",
+   "context",
+   "disclosure_persistence",
+   "disclosure_positions",
+   "ext",
+   "format_ids",
+   "include_pricing",
+   "input_format_ids",
+   "is_responsive",
+   "max_height",
+   "max_width",
+   "min_height",
+   "min_width",
+   "name_search",
+   "output_format_ids",
+   "pagination",
+   "type",
+   "wcag_level"
+  ],
+  "creative/list-creatives-request.json#": [
+   "account",
+   "assignment_limit",
+   "assignment_projection",
+   "context",
+   "ext",
+   "fields",
+   "filters",
+   "include_assignments",
+   "include_items",
+   "include_pricing",
+   "include_purged",
+   "include_snapshot",
+   "include_variables",
+   "include_webhook_activity",
+   "pagination",
+   "sort",
+   "webhook_activity_limit"
+  ],
+  "creative/list-creatives-request.json#/properties/sort": [
+   "direction",
+   "field"
+  ],
+  "creative/preview-creative-request.json#": [
+   "allow_async",
+   "context",
+   "creative_id",
+   "creative_manifest",
+   "ext",
+   "format_id",
+   "inputs",
+   "item_limit",
+   "output_format",
+   "push_notification_config",
+   "quality",
+   "request_type",
+   "requests",
+   "target_capability_id",
+   "template_id",
+   "variant_id"
+  ],
+  "creative/preview-creative-request.json#/properties/inputs/items": [
+   "context_description",
+   "macros",
+   "name"
+  ],
+  "creative/preview-creative-request.json#/properties/requests/items": [
+   "creative_id",
+   "creative_manifest",
+   "format_id",
+   "inputs",
+   "item_limit",
+   "output_format",
+   "quality",
+   "target_capability_id",
+   "template_id"
+  ],
+  "creative/preview-creative-request.json#/properties/requests/items/properties/inputs/items": [
+   "context_description",
+   "macros",
+   "name"
+  ],
+  "creative/sync-creatives-request.json#": [
+   "account",
+   "assignment_operations",
+   "assignments",
+   "context",
+   "creative_ids",
+   "creatives",
+   "delete_missing",
+   "dry_run",
+   "ext",
+   "idempotency_key",
+   "push_notification_config",
+   "validation_mode"
+  ],
+  "creative/sync-creatives-request.json#/properties/assignment_operations/items/oneOf/0": [
+   "creative_id",
+   "operation",
+   "package_id",
+   "placement_ids",
+   "weight"
+  ],
+  "creative/sync-creatives-request.json#/properties/assignment_operations/items/oneOf/1": [
+   "creative_id",
+   "operation",
+   "package_id"
+  ],
+  "creative/sync-creatives-request.json#/properties/assignment_operations/items/oneOf/2": [
+   "creative_id",
+   "operation",
+   "package_id",
+   "placement_ids",
+   "replaces_creative_id",
+   "weight"
+  ],
+  "creative/sync-creatives-request.json#/properties/assignments/items": [
+   "creative_id",
+   "package_id",
+   "placement_ids",
+   "weight"
+  ],
+  "creative/sync-creatives-request.json#/properties/creatives/items/allOf/1": [
+   "localization",
+   "revision_id"
+  ],
+  "creative/validate-input-request.json#": [
+   "account",
+   "brand",
+   "manifest",
+   "targets"
+  ],
+  "creative/validate-input-request.json#/properties/targets/items/oneOf/0": [
+   "id",
+   "kind"
+  ],
+  "creative/validate-input-request.json#/properties/targets/items/oneOf/1": [
+   "id",
+   "kind"
+  ],
+  "creative/validate-input-request.json#/properties/targets/items/oneOf/2": [
+   "id",
+   "kind"
+  ],
+  "creative/validate-input-request.json#/properties/targets/items/oneOf/3": [
+   "id",
+   "kind"
+  ],
+  "formats/canonical/_base.json#": [
+   "composition_model",
+   "deprecated",
+   "experimental",
+   "migration_target_version",
+   "platform_extensions",
+   "production_window_business_days",
+   "provenance_required",
+   "reference_mutability",
+   "required_connections",
+   "since_version",
+   "slots",
+   "synthesis_nondeterministic",
+   "v1_translatable"
+  ],
+  "formats/canonical/_base.json#/properties/slots/items": [
+   "asset_group_id",
+   "asset_type",
+   "consumed_for_production",
+   "description",
+   "logo_slots",
+   "max",
+   "max_chars",
+   "max_size_kb",
+   "min",
+   "pixel_ratios",
+   "required",
+   "required_logo_slots",
+   "required_pixel_ratios"
+  ],
+  "formats/canonical/agent_placement.json#": [
+   "disclosure_required",
+   "experimental",
+   "max_mention_duration_ms",
+   "max_mention_length_chars",
+   "output_modality",
+   "slots",
+   "supports_landing_page_url",
+   "supports_offering_reference",
+   "tone_constraints",
+   "v1_translatable"
+  ],
+  "formats/canonical/audio_daast.json#": [
+   "companion_image_required",
+   "daast_version",
+   "daast_versions",
+   "duration_ms_exact",
+   "duration_ms_range",
+   "linear_required",
+   "max_wrapper_depth",
+   "slots",
+   "ssl_required"
+  ],
+  "formats/canonical/audio_hosted.json#": [
+   "asset_source",
+   "audio_channels",
+   "audio_codecs",
+   "audio_sample_rates",
+   "brand_name_max_chars",
+   "buyer_asset_acceptance",
+   "companion_image_aspect_ratio",
+   "companion_image_max_file_size_kb",
+   "companion_image_required",
+   "duration_ms_exact",
+   "duration_ms_range",
+   "loudness_lufs",
+   "loudness_tolerance_db",
+   "max_bitrate_kbps",
+   "max_file_size_mb",
+   "min_bitrate_kbps",
+   "slots",
+   "true_peak_dbfs"
+  ],
+  "formats/canonical/audio_vast.json#": [
+   "companion_image_required",
+   "duration_ms_exact",
+   "duration_ms_range",
+   "max_wrapper_depth",
+   "media_file_requirements",
+   "skippable_after_ms",
+   "slots",
+   "ssl_required",
+   "vast_version",
+   "vast_versions"
+  ],
+  "formats/canonical/coordinated_placements.json#": [
+   "components",
+   "composition_model",
+   "experimental",
+   "shared_slots",
+   "since_version",
+   "v1_translatable"
+  ],
+  "formats/canonical/coordinated_placements.json#/properties/components/items": [
+   "canvas_constraints",
+   "component_id",
+   "format_kind",
+   "format_option_ref",
+   "params",
+   "placement_ref",
+   "required",
+   "sequence",
+   "serving_policy"
+  ],
+  "formats/canonical/coordinated_placements.json#/properties/components/items/anyOf/1/oneOf/0": [
+   "format_kind",
+   "params"
+  ],
+  "formats/canonical/coordinated_placements.json#/properties/components/items/anyOf/1/oneOf/1": [
+   "format_kind",
+   "params"
+  ],
+  "formats/canonical/coordinated_placements.json#/properties/components/items/anyOf/1/oneOf/10": [
+   "format_kind",
+   "params"
+  ],
+  "formats/canonical/coordinated_placements.json#/properties/components/items/anyOf/1/oneOf/11": [
+   "format_kind",
+   "params"
+  ],
+  "formats/canonical/coordinated_placements.json#/properties/components/items/anyOf/1/oneOf/12": [
+   "format_kind",
+   "params"
+  ],
+  "formats/canonical/coordinated_placements.json#/properties/components/items/anyOf/1/oneOf/2": [
+   "format_kind",
+   "params"
+  ],
+  "formats/canonical/coordinated_placements.json#/properties/components/items/anyOf/1/oneOf/3": [
+   "format_kind",
+   "params"
+  ],
+  "formats/canonical/coordinated_placements.json#/properties/components/items/anyOf/1/oneOf/4": [
+   "format_kind",
+   "params"
+  ],
+  "formats/canonical/coordinated_placements.json#/properties/components/items/anyOf/1/oneOf/5": [
+   "format_kind",
+   "params"
+  ],
+  "formats/canonical/coordinated_placements.json#/properties/components/items/anyOf/1/oneOf/6": [
+   "format_kind",
+   "params"
+  ],
+  "formats/canonical/coordinated_placements.json#/properties/components/items/anyOf/1/oneOf/7": [
+   "format_kind",
+   "params"
+  ],
+  "formats/canonical/coordinated_placements.json#/properties/components/items/anyOf/1/oneOf/8": [
+   "format_kind",
+   "params"
+  ],
+  "formats/canonical/coordinated_placements.json#/properties/components/items/anyOf/1/oneOf/9": [
+   "format_kind",
+   "params"
+  ],
+  "formats/canonical/coordinated_placements.json#/properties/shared_slots/items": [
+   "asset_group_id",
+   "asset_type",
+   "consumed_by",
+   "max",
+   "min",
+   "required"
+  ],
+  "formats/canonical/display_tag.json#": [
+   "backup_image_max_size_kb",
+   "backup_image_required",
+   "height",
+   "max_height",
+   "max_redirect_depth",
+   "max_response_time_ms",
+   "max_width",
+   "min_height",
+   "min_width",
+   "om_sdk_required",
+   "sizes",
+   "slots",
+   "ssl_required",
+   "supported_delivery_types",
+   "supported_tag_types",
+   "width"
+  ],
+  "formats/canonical/display_tag.json#/properties/sizes/items": [
+   "height",
+   "width"
+  ],
+  "formats/canonical/html5.json#": [
+   "backup_image_max_size_kb",
+   "backup_image_required",
+   "clicktag_macro",
+   "height",
+   "host_initiated_subload",
+   "max_animation_duration_ms",
+   "max_cpu_load_percent",
+   "max_height",
+   "max_initial_load_kb",
+   "max_polite_load_kb",
+   "max_width",
+   "min_height",
+   "min_width",
+   "mraid_required",
+   "mraid_version",
+   "om_sdk_required",
+   "sizes",
+   "slots",
+   "ssl_required",
+   "width"
+  ],
+  "formats/canonical/html5.json#/properties/sizes/items": [
+   "height",
+   "width"
+  ],
+  "formats/canonical/image.json#": [
+   "activation_methods",
+   "aspect_ratio",
+   "asset_source",
+   "body_text_max_chars",
+   "buyer_asset_acceptance",
+   "cta_values",
+   "ctv_ad_experience",
+   "headline_max_chars",
+   "height",
+   "image_formats",
+   "max_file_size_kb",
+   "max_height",
+   "max_width",
+   "min_height",
+   "min_width",
+   "motion_level",
+   "pixel_ratios",
+   "sizes",
+   "slots",
+   "ssl_required",
+   "width"
+  ],
+  "formats/canonical/image.json#/allOf/3": [
+   "motion_level"
+  ],
+  "formats/canonical/image.json#/properties/sizes/items": [
+   "height",
+   "width"
+  ],
+  "formats/canonical/image_carousel.json#": [
+   "allowed_card_asset_types",
+   "allowed_card_media_asset_types",
+   "card_aspect_ratio",
+   "card_description_max_chars",
+   "card_headline_max_chars",
+   "card_image_max_file_size_kb",
+   "card_video_max_duration_ms",
+   "card_video_max_file_size_kb",
+   "max_cards",
+   "min_cards",
+   "primary_text_max_chars",
+   "slots",
+   "ssl_required",
+   "v1_translatable"
+  ],
+  "formats/canonical/native_in_feed.json#": [
+   "activation_methods",
+   "asset_source",
+   "body_text_max_chars",
+   "buyer_asset_acceptance",
+   "cta_max_chars",
+   "cta_values",
+   "ctv_ad_experience",
+   "experimental",
+   "focus_behavior",
+   "icon_size",
+   "image_formats",
+   "main_image_sizes",
+   "max_image_file_size_kb",
+   "menu_placement",
+   "motion_level",
+   "slots",
+   "ssl_required",
+   "title_max_chars",
+   "v1_translatable"
+  ],
+  "formats/canonical/native_in_feed.json#/properties/icon_size": [
+   "height",
+   "width"
+  ],
+  "formats/canonical/native_in_feed.json#/properties/main_image_sizes/items": [
+   "height",
+   "width"
+  ],
+  "formats/canonical/responsive_creative.json#": [
+   "asset_image_max_file_size_kb",
+   "business_name_max_chars",
+   "description_max_chars",
+   "descriptions_max",
+   "descriptions_min",
+   "experimental",
+   "headline_max_chars",
+   "headlines_max",
+   "headlines_min",
+   "images_landscape_aspect_ratio",
+   "images_landscape_max",
+   "images_landscape_min",
+   "images_square_max",
+   "images_square_min",
+   "images_vertical_max",
+   "images_vertical_min",
+   "logo_aspect_ratios",
+   "logo_max",
+   "logo_min",
+   "long_headline_max_chars",
+   "long_headlines_max",
+   "long_headlines_min",
+   "slots",
+   "supports_catalog_input",
+   "v1_translatable",
+   "video_max_duration_ms",
+   "video_min_duration_ms",
+   "videos_max",
+   "videos_min"
+  ],
+  "formats/canonical/seller_rendered_stateful_display.json#": [
+   "aspect_ratio",
+   "canvas_constraints",
+   "clickthrough",
+   "composition_model",
+   "containers",
+   "duration_ms_exact",
+   "duration_ms_range",
+   "experimental",
+   "initial_state_id",
+   "max_initial_load_kb",
+   "max_subload_kb",
+   "polite_load",
+   "reveal",
+   "since_version",
+   "slots",
+   "states",
+   "supply_mode",
+   "transitions",
+   "user_controls",
+   "v1_translatable",
+   "video_playback"
+  ],
+  "formats/canonical/seller_rendered_stateful_display.json#/properties/states/items": [
+   "anchoring",
+   "breakpoints",
+   "close_affordance",
+   "max_animation_s",
+   "motion",
+   "slot_bindings",
+   "state_id"
+  ],
+  "formats/canonical/seller_rendered_stateful_display.json#/properties/states/items/properties/breakpoints/items": [
+   "breakpoint_id",
+   "canvas_aspect_ratio",
+   "height",
+   "height_range",
+   "viewport_height_percent",
+   "width",
+   "width_mode",
+   "width_range"
+  ],
+  "formats/canonical/seller_rendered_stateful_display.json#/properties/transitions/items": [
+   "delay_ms",
+   "direction",
+   "duration_ms",
+   "from_state_id",
+   "input",
+   "media_event",
+   "preserve_playback",
+   "scroll_end_percent",
+   "scroll_reference",
+   "scroll_start_percent",
+   "scroll_threshold_percent",
+   "to_state_id",
+   "transition_id",
+   "transition_mode",
+   "trigger"
+  ],
+  "formats/canonical/seller_rendered_stateful_display.json#/properties/transitions/items/oneOf/0": [
+   "transition_mode",
+   "trigger"
+  ],
+  "formats/canonical/seller_rendered_stateful_display.json#/properties/transitions/items/oneOf/1": [
+   "transition_mode",
+   "trigger"
+  ],
+  "formats/canonical/seller_rendered_stateful_display.json#/properties/transitions/items/oneOf/2": [
+   "input",
+   "transition_mode",
+   "trigger"
+  ],
+  "formats/canonical/seller_rendered_stateful_display.json#/properties/transitions/items/oneOf/3": [
+   "input",
+   "transition_mode",
+   "trigger"
+  ],
+  "formats/canonical/seller_rendered_stateful_display.json#/properties/transitions/items/oneOf/4": [
+   "transition_mode",
+   "trigger"
+  ],
+  "formats/canonical/seller_rendered_stateful_display.json#/properties/transitions/items/oneOf/5": [
+   "transition_mode",
+   "trigger"
+  ],
+  "formats/canonical/seller_rendered_stateful_display.json#/properties/user_controls": [
+   "dismissible",
+   "user_collapsible"
+  ],
+  "formats/canonical/sponsored_placement.json#": [
+   "ctv_ad_experience",
+   "experimental",
+   "fanout_mode",
+   "hero_asset_supported",
+   "item_production_model",
+   "max_items",
+   "min_items",
+   "required_catalog_fields",
+   "slots",
+   "supported_catalog_types",
+   "supported_id_types",
+   "v1_translatable"
+  ],
+  "formats/canonical/video_hosted.json#": [
+   "aspect_ratio",
+   "asset_source",
+   "audio_codecs",
+   "brand_name_max_chars",
+   "buyer_asset_acceptance",
+   "captions",
+   "companion_banner_heights",
+   "companion_banner_widths",
+   "containers",
+   "cta_values",
+   "ctv_ad_experience",
+   "duration_ms_exact",
+   "duration_ms_range",
+   "frame_rates",
+   "headline_max_chars",
+   "max_bitrate_kbps",
+   "max_file_size_mb",
+   "max_height",
+   "max_width",
+   "min_bitrate_kbps",
+   "min_height",
+   "min_width",
+   "om_sdk_required",
+   "orientation",
+   "primary_text_max_chars",
+   "slots",
+   "video_codecs"
+  ],
+  "formats/canonical/video_vast.json#": [
+   "activation_methods",
+   "aspect_ratio",
+   "creative_type",
+   "ctv_ad_experience",
+   "duration_ms_exact",
+   "duration_ms_range",
+   "linear_required",
+   "max_height",
+   "max_width",
+   "max_wrapper_depth",
+   "media_file_requirements",
+   "min_height",
+   "min_width",
+   "motion_level",
+   "orientation",
+   "simid_supported",
+   "skippable_after_ms",
+   "slots",
+   "ssl_required",
+   "vast_version",
+   "vast_versions",
+   "vpaid_enabled",
+   "vpaid_version"
+  ],
+  "governance/audience-constraints.json#": [
+   "exclude",
+   "include"
+  ],
+  "governance/check-governance-request.json#": [
+   "caller",
+   "consultation_context",
+   "context",
+   "delivery_metrics",
+   "execution_commitment",
+   "ext",
+   "governance_context",
+   "invoice_recipient",
+   "modification_summary",
+   "payload",
+   "phase",
+   "plan_id",
+   "planned_delivery",
+   "proposal",
+   "proposed_commitment",
+   "purchase_type",
+   "runtime_attestations",
+   "target_agent",
+   "tool"
+  ],
+  "governance/check-governance-request.json#/properties/delivery_metrics": [
+   "audience_distribution",
+   "channel_distribution",
+   "cumulative_impressions",
+   "cumulative_spend",
+   "currency",
+   "geo_distribution",
+   "impressions",
+   "issued_at",
+   "pacing",
+   "reporting_period",
+   "sequence",
+   "spend",
+   "statement_digest",
+   "statement_id"
+  ],
+  "governance/check-governance-request.json#/properties/delivery_metrics/properties/audience_distribution": [
+   "baseline",
+   "baseline_description",
+   "cumulative_indices",
+   "indices"
+  ],
+  "governance/check-governance-request.json#/properties/delivery_metrics/properties/reporting_period": [
+   "end",
+   "start"
+  ],
+  "governance/check-governance-request.json#/properties/execution_commitment": [
+   "amount",
+   "currency"
+  ],
+  "governance/check-governance-request.json#/properties/proposed_commitment": [
+   "amount",
+   "currency"
+  ],
+  "governance/check-governance-request.json#/properties/runtime_attestations/items/allOf/1": [
+   "subject"
+  ],
+  "governance/check-governance-request.json#/properties/runtime_attestations/items/allOf/1/properties/subject": [
+   "resource_type",
+   "type"
+  ],
+  "governance/get-plan-audit-logs-request.json#": [
+   "context",
+   "ext",
+   "governance_contexts",
+   "include_entries",
+   "plan_ids",
+   "portfolio_plan_ids",
+   "purchase_types"
+  ],
+  "governance/policy-entry.json#": [
+   "acceptance_profile",
+   "category",
+   "channels",
+   "description",
+   "effective_date",
+   "enforcement",
+   "exemplars",
+   "ext",
+   "governance_domains",
+   "guidance",
+   "issuer",
+   "jurisdictions",
+   "name",
+   "policy",
+   "policy_categories",
+   "policy_id",
+   "region_aliases",
+   "requires_human_review",
+   "source",
+   "source_name",
+   "source_url",
+   "sunset_date",
+   "version"
+  ],
+  "governance/policy-entry.json#/$defs/exemplar": [
+   "explanation",
+   "scenario"
+  ],
+  "governance/policy-entry.json#/properties/exemplars": [
+   "fail",
+   "pass"
+  ],
+  "governance/policy-entry.json#/properties/issuer": [
+   "domain",
+   "name"
+  ],
+  "governance/report-plan-outcome-request.json#": [
+   "check_id",
+   "context",
+   "delivery",
+   "error",
+   "ext",
+   "governance_context",
+   "idempotency_key",
+   "outcome",
+   "plan_id",
+   "purchase_type",
+   "seller_response"
+  ],
+  "governance/report-plan-outcome-request.json#/properties/delivery": [
+   "cumulative_spend",
+   "currency",
+   "impressions",
+   "observation_id",
+   "observed_at",
+   "period_closed",
+   "reporting_period",
+   "seller_statement_digest",
+   "seller_statement_id",
+   "source"
+  ],
+  "governance/report-plan-outcome-request.json#/properties/delivery/properties/reporting_period": [
+   "end",
+   "start"
+  ],
+  "governance/report-plan-outcome-request.json#/properties/seller_response": [
+   "committed_budget",
+   "creative_deadline",
+   "packages",
+   "planned_delivery",
+   "seller_reference"
+  ],
+  "governance/report-plan-outcome-request.json#/properties/seller_response/properties/packages/items": [
+   "budget"
+  ],
+  "governance/reported-outcome-error.json#": [
+   "classification_source",
+   "code",
+   "details",
+   "ext",
+   "field",
+   "message",
+   "recovery",
+   "suggestion"
+  ],
+  "governance/sync-plans-request.json#": [
+   "context",
+   "ext",
+   "idempotency_key",
+   "plans"
+  ],
+  "governance/sync-plans-request.json#/properties/plans/items": [
+   "approved_sellers",
+   "audience",
+   "brand",
+   "budget",
+   "channels",
+   "countries",
+   "custom_policies",
+   "delegations",
+   "ext",
+   "flight",
+   "human_review_required",
+   "min_audience_size",
+   "objectives",
+   "plan_id",
+   "policy_categories",
+   "policy_ids",
+   "portfolio",
+   "regions",
+   "restricted_attributes",
+   "restricted_attributes_custom"
+  ],
+  "governance/sync-plans-request.json#/properties/plans/items/properties/budget": [
+   "accounting_mode",
+   "allocations",
+   "currency",
+   "per_seller_max_pct",
+   "reallocation_threshold",
+   "reallocation_unlimited",
+   "total"
+  ],
+  "governance/sync-plans-request.json#/properties/plans/items/properties/budget/oneOf/1": [
+   "reallocation_unlimited"
+  ],
+  "governance/sync-plans-request.json#/properties/plans/items/properties/budget/properties/allocations/additionalProperties": [
+   "amount",
+   "max_pct"
+  ],
+  "governance/sync-plans-request.json#/properties/plans/items/properties/channels": [
+   "allowed",
+   "mix_targets",
+   "required"
+  ],
+  "governance/sync-plans-request.json#/properties/plans/items/properties/channels/properties/mix_targets/additionalProperties": [
+   "max_pct",
+   "min_pct"
+  ],
+  "governance/sync-plans-request.json#/properties/plans/items/properties/delegations/items": [
+   "agent_url",
+   "authority",
+   "budget_limit",
+   "expires_at",
+   "markets"
+  ],
+  "governance/sync-plans-request.json#/properties/plans/items/properties/delegations/items/properties/budget_limit": [
+   "amount",
+   "currency"
+  ],
+  "governance/sync-plans-request.json#/properties/plans/items/properties/flight": [
+   "end",
+   "start"
+  ],
+  "governance/sync-plans-request.json#/properties/plans/items/properties/portfolio": [
+   "member_plan_ids",
+   "shared_exclusions",
+   "shared_policy_ids",
+   "total_budget_cap"
+  ],
+  "governance/sync-plans-request.json#/properties/plans/items/properties/portfolio/properties/total_budget_cap": [
+   "amount",
+   "currency"
+  ],
+  "media-buy/accept-proposal-request.json#": [
+   "account",
+   "adcp_major_version",
+   "adcp_version",
+   "budget_cap_timezone",
+   "context",
+   "daily_budget_cap",
+   "ext",
+   "governance_context",
+   "idempotency_key",
+   "io_acceptance",
+   "name",
+   "opportunity",
+   "proposal_id",
+   "proposal_terms_digest",
+   "purchase_order_ref",
+   "push_notification_config",
+   "reporting_webhook",
+   "total_budget"
+  ],
+  "media-buy/accept-proposal-request.json#/properties/io_acceptance": [
+   "accepted_at",
+   "io_id",
+   "signatory",
+   "signature_id"
+  ],
+  "media-buy/accept-proposal-request.json#/properties/opportunity/allOf/1": [
+   "status"
+  ],
+  "media-buy/accept-proposal-request.json#/properties/total_budget": [
+   "amount",
+   "currency"
+  ],
+  "media-buy/acceptance-context.json#": [
+   "advertiser_industry",
+   "advertiser_jurisdictions",
+   "advertiser_roles",
+   "delivery_jurisdictions",
+   "ext",
+   "subjects"
+  ],
+  "media-buy/acceptance-context.json#/properties/subjects/items": [
+   "subject_category",
+   "subject_facets"
+  ],
+  "media-buy/acceptance-policy-profile.json#": [
+   "content_digest",
+   "coverage",
+   "description",
+   "ext",
+   "policy_refs",
+   "profile_id",
+   "region_aliases",
+   "rules",
+   "scope",
+   "version"
+  ],
+  "media-buy/acceptance-policy-profile.json#/properties/policy_refs/items": [
+   "content_digest",
+   "policy_id",
+   "version"
+  ],
+  "media-buy/acceptance-policy-profile.json#/properties/scope": [
+   "all_jurisdictions",
+   "applies_to",
+   "jurisdiction_groups",
+   "jurisdictions",
+   "subject_categories"
+  ],
+  "media-buy/acceptance-policy-requirement.json#/oneOf/0": [
+   "declaration",
+   "description",
+   "kind"
+  ],
+  "media-buy/acceptance-policy-requirement.json#/oneOf/1": [
+   "description",
+   "kind",
+   "verification_scheme"
+  ],
+  "media-buy/acceptance-policy-requirement.json#/oneOf/10": [
+   "description",
+   "kind",
+   "restricted_attributes"
+  ],
+  "media-buy/acceptance-policy-requirement.json#/oneOf/11": [
+   "description",
+   "kind"
+  ],
+  "media-buy/acceptance-policy-requirement.json#/oneOf/12": [
+   "description",
+   "kind"
+  ],
+  "media-buy/acceptance-policy-requirement.json#/oneOf/13": [
+   "description",
+   "format_ids",
+   "kind"
+  ],
+  "media-buy/acceptance-policy-requirement.json#/oneOf/14": [
+   "description",
+   "ends_at",
+   "kind",
+   "starts_at"
+  ],
+  "media-buy/acceptance-policy-requirement.json#/oneOf/15": [
+   "description",
+   "kind"
+  ],
+  "media-buy/acceptance-policy-requirement.json#/oneOf/16": [
+   "description",
+   "ext",
+   "id",
+   "kind"
+  ],
+  "media-buy/acceptance-policy-requirement.json#/oneOf/2": [
+   "criteria",
+   "description",
+   "kind"
+  ],
+  "media-buy/acceptance-policy-requirement.json#/oneOf/3": [
+   "criteria",
+   "description",
+   "kind"
+  ],
+  "media-buy/acceptance-policy-requirement.json#/oneOf/4": [
+   "credential",
+   "description",
+   "kind"
+  ],
+  "media-buy/acceptance-policy-requirement.json#/oneOf/5": [
+   "credential",
+   "description",
+   "kind"
+  ],
+  "media-buy/acceptance-policy-requirement.json#/oneOf/6": [
+   "description",
+   "kind"
+  ],
+  "media-buy/acceptance-policy-requirement.json#/oneOf/7": [
+   "description",
+   "kind"
+  ],
+  "media-buy/acceptance-policy-requirement.json#/oneOf/8": [
+   "description",
+   "kind"
+  ],
+  "media-buy/acceptance-policy-requirement.json#/oneOf/9": [
+   "description",
+   "format",
+   "kind",
+   "placement"
+  ],
+  "media-buy/acceptance-policy-rule.json#": [
+   "advertiser_roles",
+   "applies_to",
+   "description",
+   "disposition",
+   "effective_at",
+   "expires_at",
+   "ext",
+   "jurisdiction_groups",
+   "jurisdictions",
+   "policy_ids",
+   "requirements",
+   "rule_id",
+   "subject_category",
+   "subject_facets"
+  ],
+  "media-buy/build-creative-request.json#": [
+   "account",
+   "brand",
+   "concept_id",
+   "config",
+   "context",
+   "creative_id",
+   "creative_manifest",
+   "creative_representation_set",
+   "evaluator",
+   "ext",
+   "governance_context",
+   "idempotency_key",
+   "include_preview",
+   "item_limit",
+   "keep_mode",
+   "macro_values",
+   "max_creatives",
+   "max_spend",
+   "max_variants",
+   "media_buy_id",
+   "message",
+   "mode",
+   "package_id",
+   "preview_inputs",
+   "preview_output_format",
+   "preview_quality",
+   "push_notification_config",
+   "quality",
+   "refine_from_build_variant_id",
+   "representation_destination",
+   "representation_selection_strategy",
+   "selection_strategy",
+   "signal_conditions",
+   "target_capability_id",
+   "target_capability_ids",
+   "target_format_id",
+   "target_format_ids",
+   "transformer_id",
+   "variant_axis"
+  ],
+  "media-buy/build-creative-request.json#/properties/max_spend": [
+   "amount",
+   "currency"
+  ],
+  "media-buy/build-creative-request.json#/properties/preview_inputs/items": [
+   "context_description",
+   "macros",
+   "name"
+  ],
+  "media-buy/build-creative-request.json#/properties/signal_conditions/items/allOf/1": [
+   "signal_agent_segment_id"
+  ],
+  "media-buy/build-creative-request.json#/properties/variant_axis": [
+   "dimension",
+   "field",
+   "label",
+   "values"
+  ],
+  "media-buy/buy-products-request.json#": [
+   "account",
+   "adcp_major_version",
+   "adcp_version",
+   "advertiser_industry",
+   "agency_estimate_number",
+   "bidding",
+   "brand",
+   "budget_allocation",
+   "budget_cap_timezone",
+   "context",
+   "daily_budget_cap",
+   "end_time",
+   "ext",
+   "feed_version",
+   "frequency_cap",
+   "governance_context",
+   "idempotency_key",
+   "invoice_recipient",
+   "name",
+   "opportunity",
+   "pacing",
+   "paused",
+   "pricing_version",
+   "purchase_order_ref",
+   "purchases",
+   "push_notification_config",
+   "reporting_webhook",
+   "start_time",
+   "total_budget"
+  ],
+  "media-buy/buy-products-request.json#/anyOf/1": [
+   "account"
+  ],
+  "media-buy/buy-products-request.json#/properties/opportunity/allOf/1": [
+   "status"
+  ],
+  "media-buy/buy-products-request.json#/properties/total_budget": [
+   "amount",
+   "currency"
+  ],
+  "media-buy/change-term-constraints.json#/definitions/money": [
+   "amount",
+   "currency"
+  ],
+  "media-buy/change-term-constraints.json#/oneOf/0": [
+   "kind",
+   "max_delta_amount",
+   "max_delta_percent",
+   "max_result_amount",
+   "min_result_amount"
+  ],
+  "media-buy/change-term-constraints.json#/oneOf/1": [
+   "earliest_result",
+   "kind",
+   "latest_result",
+   "max_change",
+   "minimum_notice"
+  ],
+  "media-buy/change-term-constraints.json#/oneOf/2": [
+   "kind",
+   "max_additions",
+   "max_removals",
+   "max_result_count"
+  ],
+  "media-buy/change-term-constraints.json#/oneOf/3": [
+   "earliest_effective_at",
+   "kind",
+   "latest_effective_at",
+   "minimum_notice"
+  ],
+  "media-buy/change-term.json#": [
+   "action",
+   "allowed_statuses",
+   "conditions",
+   "constraints",
+   "description",
+   "ext",
+   "processing_sla",
+   "service_mode",
+   "term_id",
+   "terms_ref"
+  ],
+  "media-buy/commercial-terms.json#": [
+   "advertiser_industry",
+   "agency_estimate_number",
+   "bidding",
+   "brand",
+   "budget_allocation",
+   "budget_cap_timezone",
+   "cancellation_terms",
+   "change_terms",
+   "daily_budget_cap",
+   "end_time",
+   "frequency_cap",
+   "invoice_recipient",
+   "pacing",
+   "purchase_order_ref",
+   "purchases",
+   "reporting_commitments",
+   "source_feed_version",
+   "source_pricing_version",
+   "start_time",
+   "total_budget"
+  ],
+  "media-buy/commercial-terms.json#/properties/cancellation_terms": [
+   "effective_at",
+   "fee",
+   "reason"
+  ],
+  "media-buy/commercial-terms.json#/properties/cancellation_terms/properties/fee": [
+   "amount",
+   "currency"
+  ],
+  "media-buy/commercial-terms.json#/properties/reporting_commitments/items": [
+   "metrics",
+   "purchase_index"
+  ],
+  "media-buy/commercial-terms.json#/properties/total_budget": [
+   "amount",
+   "currency"
+  ],
+  "media-buy/control-media-buy-request.json#": [
+   "account",
+   "adcp_major_version",
+   "adcp_version",
+   "bidding",
+   "budget_allocation",
+   "budget_cap_timezone",
+   "canceled",
+   "cancellation_reason",
+   "context",
+   "daily_budget_cap",
+   "ext",
+   "frequency_cap",
+   "governance_context",
+   "idempotency_key",
+   "media_buy_id",
+   "name",
+   "pacing",
+   "packages",
+   "paused",
+   "push_notification_config",
+   "reporting_webhook",
+   "revision",
+   "total_budget"
+  ],
+  "media-buy/control-media-buy-request.json#/properties/total_budget": [
+   "amount",
+   "currency"
+  ],
+  "media-buy/create-media-buy-request.json#": [
+   "account",
+   "advertiser_industry",
+   "agency_estimate_number",
+   "artifact_webhook",
+   "bidding",
+   "brand",
+   "budget_allocation",
+   "budget_cap_timezone",
+   "context",
+   "daily_budget_cap",
+   "end_time",
+   "ext",
+   "frequency_cap",
+   "governance_context",
+   "idempotency_key",
+   "invoice_recipient",
+   "io_acceptance",
+   "name",
+   "opportunity",
+   "pacing",
+   "packages",
+   "paused",
+   "plan_id",
+   "po_number",
+   "proposal_id",
+   "push_notification_config",
+   "reporting_webhook",
+   "start_time",
+   "total_budget"
+  ],
+  "media-buy/create-media-buy-request.json#/anyOf/0": [
+   "budget_allocation",
+   "packages"
+  ],
+  "media-buy/create-media-buy-request.json#/anyOf/0/properties/budget_allocation": [
+   "mode"
+  ],
+  "media-buy/create-media-buy-request.json#/anyOf/1": [
+   "budget_allocation"
+  ],
+  "media-buy/create-media-buy-request.json#/anyOf/1/properties/budget_allocation": [
+   "mode"
+  ],
+  "media-buy/create-media-buy-request.json#/properties/artifact_webhook": [
+   "authentication",
+   "batch_frequency",
+   "delivery_mode",
+   "sampling_rate",
+   "token",
+   "url"
+  ],
+  "media-buy/create-media-buy-request.json#/properties/artifact_webhook/properties/authentication": [
+   "credentials",
+   "schemes"
+  ],
+  "media-buy/create-media-buy-request.json#/properties/io_acceptance": [
+   "accepted_at",
+   "io_id",
+   "signatory",
+   "signature_id"
+  ],
+  "media-buy/create-media-buy-request.json#/properties/opportunity/allOf/1": [
+   "status"
+  ],
+  "media-buy/create-media-buy-request.json#/properties/total_budget": [
+   "amount",
+   "currency"
+  ],
+  "media-buy/decline-proposals-request.json#": [
+   "adcp_major_version",
+   "adcp_version",
+   "context",
+   "context_id",
+   "declines",
+   "governance_context",
+   "idempotency_key",
+   "opportunity",
+   "push_notification_config"
+  ],
+  "media-buy/get-media-buy-delivery-request.json#": [
+   "account",
+   "attribution_window",
+   "context",
+   "end_date",
+   "ext",
+   "include_package_daily_breakdown",
+   "include_window_breakdown",
+   "media_buy_ids",
+   "pagination",
+   "reporting_dimensions",
+   "reporting_revision_id",
+   "requested_metrics",
+   "start_date",
+   "status_filter",
+   "time_granularity"
+  ],
+  "media-buy/get-media-buy-delivery-request.json#/properties/attribution_window": [
+   "model",
+   "post_click",
+   "post_view"
+  ],
+  "media-buy/get-media-buy-delivery-request.json#/properties/reporting_dimensions": [
+   "audience",
+   "catalog_item",
+   "collection",
+   "collection_property",
+   "creative",
+   "demographic",
+   "device_platform",
+   "device_type",
+   "format",
+   "geo",
+   "installment",
+   "installment_property",
+   "keyword",
+   "placement",
+   "placement_property",
+   "property",
+   "spot"
+  ],
+  "media-buy/get-media-buy-delivery-request.json#/properties/reporting_dimensions/properties/audience": [
+   "cursor",
+   "limit",
+   "sort_by",
+   "sort_direction"
+  ],
+  "media-buy/get-media-buy-delivery-request.json#/properties/reporting_dimensions/properties/catalog_item": [
+   "limit",
+   "sort_by",
+   "sort_direction"
+  ],
+  "media-buy/get-media-buy-delivery-request.json#/properties/reporting_dimensions/properties/creative": [
+   "limit",
+   "sort_by",
+   "sort_direction"
+  ],
+  "media-buy/get-media-buy-delivery-request.json#/properties/reporting_dimensions/properties/demographic": [
+   "age_ranges",
+   "limit",
+   "sort_by",
+   "sort_direction"
+  ],
+  "media-buy/get-media-buy-delivery-request.json#/properties/reporting_dimensions/properties/device_platform": [
+   "cursor",
+   "limit",
+   "sort_by",
+   "sort_direction"
+  ],
+  "media-buy/get-media-buy-delivery-request.json#/properties/reporting_dimensions/properties/device_type": [
+   "cursor",
+   "limit",
+   "sort_by",
+   "sort_direction"
+  ],
+  "media-buy/get-media-buy-delivery-request.json#/properties/reporting_dimensions/properties/format": [
+   "limit",
+   "sort_by",
+   "sort_direction"
+  ],
+  "media-buy/get-media-buy-delivery-request.json#/properties/reporting_dimensions/properties/geo": [
+   "country",
+   "geo_level",
+   "limit",
+   "sort_by",
+   "sort_direction",
+   "system"
+  ],
+  "media-buy/get-media-buy-delivery-request.json#/properties/reporting_dimensions/properties/keyword": [
+   "limit",
+   "sort_by",
+   "sort_direction"
+  ],
+  "media-buy/get-media-buy-delivery-request.json#/properties/reporting_dimensions/properties/placement": [
+   "cursor",
+   "limit",
+   "sort_by",
+   "sort_direction"
+  ],
+  "media-buy/get-media-buy-delivery-request.json#/properties/reporting_dimensions/properties/spot": [
+   "limit"
+  ],
+  "media-buy/get-media-buys-request.json#": [
+   "account",
+   "context",
+   "ext",
+   "include_history",
+   "include_snapshot",
+   "include_webhook_activity",
+   "indicator_types",
+   "media_buy_ids",
+   "pagination",
+   "status_filter",
+   "webhook_activity_limit"
+  ],
+  "media-buy/get-products-request.json#": [
+   "acceptance_context",
+   "account",
+   "brand",
+   "brief",
+   "buying_mode",
+   "catalog",
+   "context",
+   "ext",
+   "fields",
+   "filters",
+   "idempotency_key",
+   "if_pricing_version",
+   "if_wholesale_feed_version",
+   "media_buy_frequency_cap",
+   "pagination",
+   "preferred_delivery_types",
+   "property_list",
+   "push_notification_config",
+   "refine",
+   "required_media_buy_support",
+   "required_overlay_support",
+   "required_policies",
+   "targeting_overlay",
+   "time_budget"
+  ],
+  "media-buy/get-products-request.json#/properties/refine/items/oneOf/0": [
+   "ask",
+   "scope"
+  ],
+  "media-buy/get-products-request.json#/properties/refine/items/oneOf/1": [
+   "action",
+   "ask",
+   "product_id",
+   "scope"
+  ],
+  "media-buy/get-products-request.json#/properties/refine/items/oneOf/2": [
+   "action",
+   "ask",
+   "proposal_id",
+   "scope"
+  ],
+  "media-buy/list-creative-formats-request.json#": [
+   "account",
+   "asset_types",
+   "context",
+   "disclosure_persistence",
+   "disclosure_positions",
+   "ext",
+   "format_ids",
+   "input_format_ids",
+   "is_responsive",
+   "max_height",
+   "max_width",
+   "min_height",
+   "min_width",
+   "name_search",
+   "output_format_ids",
+   "pagination",
+   "property_id",
+   "publisher_domain",
+   "wcag_level"
+  ],
+  "media-buy/list-products-request.json#": [
+   "account",
+   "adcp_major_version",
+   "adcp_version",
+   "brand",
+   "context",
+   "context_id",
+   "criteria",
+   "cursor",
+   "fields",
+   "governance_context",
+   "idempotency_key",
+   "if_feed_version",
+   "if_pricing_version",
+   "max_results",
+   "push_notification_config"
+  ],
+  "media-buy/log-event-request.json#": [
+   "context",
+   "event_source_id",
+   "events",
+   "ext",
+   "idempotency_key",
+   "test_event_code"
+  ],
+  "media-buy/outcome-target.json#": [
+   "cost_per",
+   "goal",
+   "volume"
+  ],
+  "media-buy/outcome-target.json#/properties/goal/oneOf/0": [
+   "kind",
+   "metric"
+  ],
+  "media-buy/outcome-target.json#/properties/goal/oneOf/1": [
+   "custom_event_name",
+   "event_type",
+   "kind"
+  ],
+  "media-buy/package-control.json#": [
+   "bidding",
+   "budget",
+   "canceled",
+   "cancellation_reason",
+   "catalog_ids",
+   "daily_budget_cap",
+   "impressions",
+   "keyword_targets_add",
+   "keyword_targets_remove",
+   "min_spend_target",
+   "negative_keywords_add",
+   "negative_keywords_remove",
+   "optimization_goals",
+   "pacing",
+   "package_id",
+   "paused",
+   "targeting_overlay"
+  ],
+  "media-buy/package-request.json#": [
+   "agency_estimate_number",
+   "audience_evidence_pins",
+   "audience_evidence_requirements",
+   "bid_price",
+   "bidding",
+   "budget",
+   "catalogs",
+   "committed_metrics",
+   "context",
+   "creative_assignments",
+   "creatives",
+   "daily_budget_cap",
+   "end_time",
+   "ext",
+   "format_ids",
+   "format_kind",
+   "format_option_refs",
+   "impressions",
+   "measurement_terms",
+   "min_spend_target",
+   "optimization_goals",
+   "pacing",
+   "params",
+   "paused",
+   "performance_standards",
+   "pricing_option_id",
+   "product_id",
+   "start_time",
+   "targeting_overlay"
+  ],
+  "media-buy/package-request.json#/properties/committed_metrics/items/oneOf/0": [
+   "metric_id",
+   "qualifier",
+   "scope"
+  ],
+  "media-buy/package-request.json#/properties/committed_metrics/items/oneOf/0/properties/qualifier": [
+   "attribution_methodology",
+   "attribution_window",
+   "completion_source",
+   "lift_dimension",
+   "viewability_standard"
+  ],
+  "media-buy/package-request.json#/properties/committed_metrics/items/oneOf/1": [
+   "methodology_version",
+   "metric_id",
+   "qualifier",
+   "scope",
+   "vendor"
+  ],
+  "media-buy/package-request.json#/properties/committed_metrics/items/oneOf/1/properties/qualifier": [
+   "attribution_methodology",
+   "attribution_window",
+   "completion_source",
+   "lift_dimension",
+   "viewability_standard"
+  ],
+  "media-buy/package-update.json#": [
+   "bid_price",
+   "bidding",
+   "budget",
+   "canceled",
+   "cancellation_reason",
+   "catalogs",
+   "context",
+   "creative_assignments",
+   "creatives",
+   "daily_budget_cap",
+   "end_time",
+   "ext",
+   "impressions",
+   "keyword_targets_add",
+   "keyword_targets_remove",
+   "min_spend_target",
+   "negative_keywords_add",
+   "negative_keywords_remove",
+   "optimization_goals",
+   "pacing",
+   "package_id",
+   "paused",
+   "start_time",
+   "targeting_overlay"
+  ],
+  "media-buy/package-update.json#/properties/keyword_targets_add/items": [
+   "bid_price",
+   "keyword",
+   "match_type"
+  ],
+  "media-buy/package-update.json#/properties/keyword_targets_remove/items": [
+   "keyword",
+   "match_type"
+  ],
+  "media-buy/package-update.json#/properties/negative_keywords_add/items": [
+   "keyword",
+   "match_type"
+  ],
+  "media-buy/package-update.json#/properties/negative_keywords_remove/items": [
+   "keyword",
+   "match_type"
+  ],
+  "media-buy/product-discovery-criteria.json#": [
+   "acceptance_context",
+   "catalog",
+   "ext",
+   "media_buy_frequency_cap",
+   "offer_filters",
+   "outcome_target",
+   "policy_ids",
+   "product_ids",
+   "required_media_buy_support",
+   "required_overlay_support",
+   "targeting_overlay"
+  ],
+  "media-buy/product-purchase-input.json#": [
+   "agency_estimate_number",
+   "audience_evidence_pins",
+   "audience_evidence_requirements",
+   "bidding",
+   "budget",
+   "catalog_ids",
+   "context",
+   "daily_budget_cap",
+   "end_time",
+   "ext",
+   "format_option_refs",
+   "impressions",
+   "measurement_terms",
+   "min_spend_target",
+   "optimization_goals",
+   "pacing",
+   "performance_standards",
+   "pricing",
+   "pricing_option_id",
+   "product_id",
+   "start_time",
+   "targeting_overlay"
+  ],
+  "media-buy/product-purchase.json#": [
+   "agency_estimate_number",
+   "audience_evidence_pins",
+   "audience_evidence_requirements",
+   "bidding",
+   "budget",
+   "catalog_ids",
+   "context",
+   "daily_budget_cap",
+   "end_time",
+   "ext",
+   "format_option_refs",
+   "impressions",
+   "measurement_terms",
+   "min_spend_target",
+   "optimization_goals",
+   "pacing",
+   "performance_standards",
+   "pricing",
+   "pricing_option_id",
+   "product_id",
+   "start_time",
+   "targeting_overlay"
+  ],
+  "media-buy/proposal-budget-constraint.json#": [
+   "currency",
+   "max",
+   "min"
+  ],
+  "media-buy/proposal-decline.json#": [
+   "detail",
+   "proposal_id",
+   "reason"
+  ],
+  "media-buy/proposal-refinement.json#": [
+   "action",
+   "alternatives",
+   "ask",
+   "change_kind",
+   "constraints",
+   "criteria",
+   "product_changes",
+   "proposal_id",
+   "remove_media_buy_frequency_cap"
+  ],
+  "media-buy/proposal-refinement.json#/oneOf/0": [
+   "action"
+  ],
+  "media-buy/proposal-refinement.json#/oneOf/1": [
+   "action"
+  ],
+  "media-buy/proposal-refinement.json#/oneOf/1/anyOf/6": [
+   "change_kind"
+  ],
+  "media-buy/proposal-refinement.json#/properties/alternatives": [
+   "count"
+  ],
+  "media-buy/proposal-refinement.json#/properties/constraints": [
+   "cpm",
+   "flight",
+   "impressions",
+   "total_budget"
+  ],
+  "media-buy/proposal-refinement.json#/properties/constraints/properties/cpm": [
+   "currency",
+   "max"
+  ],
+  "media-buy/proposal-refinement.json#/properties/constraints/properties/flight": [
+   "end_no_earlier_than",
+   "start_no_later_than"
+  ],
+  "media-buy/proposal-refinement.json#/properties/constraints/properties/impressions": [
+   "min"
+  ],
+  "media-buy/provide-performance-feedback-request.json#": [
+   "context",
+   "ext",
+   "idempotency_key"
+  ],
+  "media-buy/refine-proposals-request.json#": [
+   "adcp_major_version",
+   "adcp_version",
+   "context",
+   "context_id",
+   "governance_context",
+   "idempotency_key",
+   "push_notification_config",
+   "refinements"
+  ],
+  "media-buy/request-proposals-request.json#": [
+   "account",
+   "adcp_major_version",
+   "adcp_version",
+   "brand",
+   "brief",
+   "context",
+   "context_id",
+   "criteria",
+   "governance_context",
+   "idempotency_key",
+   "opportunity",
+   "push_notification_config"
+  ],
+  "media-buy/request-proposals-request.json#/anyOf/1": [
+   "account"
+  ],
+  "media-buy/request-proposals-request.json#/properties/opportunity/allOf/1": [
+   "status"
+  ],
+  "media-buy/sync-catalogs-request.json#": [
+   "account",
+   "catalog_ids",
+   "catalogs",
+   "context",
+   "delete_missing",
+   "dry_run",
+   "ext",
+   "idempotency_key",
+   "item_availability_queries",
+   "item_availability_updates",
+   "push_notification_config",
+   "validation_mode"
+  ],
+  "media-buy/sync-event-sources-request.json#": [
+   "account",
+   "context",
+   "delete_missing",
+   "event_sources",
+   "ext",
+   "idempotency_key"
+  ],
+  "media-buy/sync-event-sources-request.json#/properties/event_sources/items": [
+   "action_source",
+   "allowed_domains",
+   "event_source_id",
+   "event_types",
+   "name",
+   "surface",
+   "value_currencies"
+  ],
+  "media-buy/sync-reporting-receipts-request.json#": [
+   "account",
+   "adcp_major_version",
+   "adcp_version",
+   "adjustment_receipts",
+   "context",
+   "ext",
+   "idempotency_key",
+   "receipts"
+  ],
+  "media-buy/sync-reporting-status-request.json#": [
+   "account",
+   "adcp_major_version",
+   "adcp_version",
+   "context",
+   "ext",
+   "idempotency_key",
+   "statuses"
+  ],
+  "media-buy/update-media-buy-request.json#": [
+   "account",
+   "bidding",
+   "budget_allocation",
+   "budget_cap_timezone",
+   "canceled",
+   "cancellation_reason",
+   "context",
+   "daily_budget_cap",
+   "end_time",
+   "ext",
+   "frequency_cap",
+   "governance_context",
+   "idempotency_key",
+   "invoice_recipient",
+   "media_buy_id",
+   "name",
+   "new_packages",
+   "pacing",
+   "packages",
+   "paused",
+   "push_notification_config",
+   "reporting_webhook",
+   "revision",
+   "start_time",
+   "total_budget"
+  ],
+  "media-buy/update-media-buy-request.json#/properties/total_budget": [
+   "amount",
+   "currency"
+  ],
+  "pricing-options/price-breakdown.json#": [
+   "adjustments",
+   "list_price"
+  ],
+  "pricing-options/price-breakdown.json#/properties/adjustments/items": [
+   "amount",
+   "beneficiary",
+   "description",
+   "kind",
+   "name",
+   "rate"
+  ],
+  "pricing-options/price-guidance.json#": [
+   "p25",
+   "p50",
+   "p75",
+   "p90"
+  ],
+  "protocol/get-adcp-capabilities-request.json#": [
+   "context",
+   "ext",
+   "protocols"
+  ],
+  "signals/activate-signal-request.json#": [
+   "account",
+   "action",
+   "context",
+   "destinations",
+   "ext",
+   "governance_context",
+   "idempotency_key",
+   "pricing_option_id",
+   "signal_agent_segment_id"
+  ],
+  "signals/get-signals-request.json#": [
+   "account",
+   "context",
+   "countries",
+   "destinations",
+   "discovery_mode",
+   "ext",
+   "fields",
+   "filters",
+   "if_pricing_version",
+   "if_wholesale_feed_version",
+   "max_results",
+   "pagination",
+   "push_notification_config",
+   "signal_ids",
+   "signal_refs",
+   "signal_spec"
+  ]
+ }
+}

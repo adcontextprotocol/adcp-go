@@ -642,6 +642,9 @@ class OptionalNumericPointerLintTest(unittest.TestCase):
 
         self.assertNotIn(("CreativeAsset", "weight"), report_keys)
         self.assertNotIn(("KeywordTarget", "bid_price"), report_keys)
+        # What the lint still reports is a value number the previous release
+        # generated, kept as it was.
+        self.assertIn(("CancellationFee", "rate"), report_keys)
 
         original_hints = lint.gen.INLINE_TYPE_HINTS
         try:
@@ -654,11 +657,13 @@ class OptionalNumericPointerLintTest(unittest.TestCase):
             }
             lint.gen._reset_will_generate_cache()
 
+            # Without its hint a number new to the generator is a pointer all the
+            # same, so the lint has nothing to ask for.
             reports = lint.optional_numeric_pointer_reports(lint.parse_go_structs())
             report_keys = {(r["type"], r["json"]) for r in reports}
 
-            self.assertIn(("CreativeAsset", "weight"), report_keys)
-            self.assertIn(("KeywordTarget", "bid_price"), report_keys)
+            self.assertNotIn(("CreativeAsset", "weight"), report_keys)
+            self.assertNotIn(("KeywordTarget", "bid_price"), report_keys)
         finally:
             lint.gen.INLINE_TYPE_HINTS = original_hints
             lint.gen._reset_will_generate_cache()
@@ -693,15 +698,15 @@ class RequiredPropertiesDeclaredLintTest(unittest.TestCase):
         self.assertEqual([], lint.validate_required_properties_declared())
 
     @unittest.skipUnless(VALIDATE_INPUT_RESULT_SCHEMA_EXISTS, "validate_input schemas are not present")
-    def test_validate_input_warning_still_requires_an_undeclared_field(self):
+    def test_validate_input_warning_now_declares_its_required_field(self):
+        # 3.3 declares `field` on the warning item. ValidateInputWarning stays
+        # hand-written: it takes the violation shape, whose `retry_with` the
+        # warning schema leaves undefined, and a generated struct without it
+        # would remove an exported field from callers.
         schema = lint.load_schema_spec(VALIDATE_INPUT_WARNING_SCHEMA_SPEC)
         undeclared = set(lint.gen.schema_required_names(schema)) - set(lint.gen.schema_properties(schema))
-        message = (
-            "the validate_input warning shape changed upstream: once it declares field, move "
-            "ValidateInputWarning back from types.go and KNOWN_TYPES to INLINE_SCHEMA_TYPES"
-        )
-        self.assertEqual({"field"}, undeclared, message)
-        self.assertEqual({"rule", "expected", "predicted"}, set(lint.gen.schema_properties(schema)), message)
+        self.assertEqual(set(), undeclared)
+        self.assertEqual({"rule", "field", "expected", "predicted"}, set(lint.gen.schema_properties(schema)))
 
     def test_required_but_undeclared_property_is_reported(self):
         schema = {
@@ -765,6 +770,8 @@ class KnownSchemaGapsLintTest(unittest.TestCase):
             "validate_cross_type_inline_hints",
             "validate_union_schema_specs",
             "validate_required_properties_declared",
+            "validate_allof_ref_extensions",
+            "validate_round_trip_cases",
             "validate_custom_wire_fields",
             "optional_bool_pointer_reports",
             "optional_numeric_pointer_reports",
@@ -1610,6 +1617,37 @@ class WaiverDerivationLintTest(unittest.TestCase):
         self.assertNotIn(("ProductsData", "optional_bool_pointer", "sandbox"), reported)
 
 
+class AllOfRefExtensionLintTest(unittest.TestCase):
+    """A field whose schema is a $ref plus extra properties may not be typed as
+    the bare ref: the extra properties would be dropped on decode."""
+
+    def test_the_generated_types_have_no_such_field(self):
+        self.assertEqual([], lint.validate_allof_ref_extensions())
+
+    def test_the_refinement_result_shape_is_reported_without_its_own_type(self):
+        hints = {
+            key: value for key, value in lint.gen.INLINE_TYPE_HINTS.items()
+            if key != ("RefinementResult", "unsatisfied_installment_changes")
+        }
+        with mock.patch.object(lint.gen, "INLINE_TYPE_HINTS", hints):
+            reports = lint.validate_allof_ref_extensions()
+        found = [r for r in reports if (r["type"], r["json"]) == ("RefinementResult", "unsatisfied_installment_changes")]
+        self.assertEqual(1, len(found), reports)
+        self.assertEqual(["reason"], found[0]["dropped"])
+
+    def test_an_extension_that_adds_nothing_new_is_not_reported(self):
+        schema = {
+            "type": "object",
+            "properties": {
+                "item": {
+                    "allOf": [{"$ref": "https://adcontextprotocol.org/schemas/3.3.5/core/installment-change.json"}],
+                    "properties": {"product_id": {"type": "string"}},
+                },
+            },
+        }
+        entries = [{"name": "Holder", "schema": "x.json", "schema_obj": schema, "kind": "struct"}]
+        with mock.patch.object(lint.gen, "generated_schema_entries", return_value=entries):
+            self.assertEqual([], lint.validate_allof_ref_extensions())
 
 
 BUNDLE_PRESENT = (lint.SCRIPT_DIR / "media-buy" / "update-media-buy-request.json").exists()
@@ -2017,6 +2055,58 @@ class NullableRequestFieldLintTest(unittest.TestCase):
              ("PackageUpdate", "bidding"), ("PackageUpdate", "daily_budget_cap")},
             {(r["type"], r["json"]) for r in reports},
         )
+
+
+class RoundTripCasesLintTest(unittest.TestCase):
+    def cases_file(self, data):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        path = Path(directory.name) / "cases.json"
+        path.write_text(json.dumps(data))
+        return path
+
+    def entry(self, name="Holder"):
+        schema = {"type": "object", "properties": {"a": {"type": "string"}, "b": {"type": "string"}}}
+        return [{"name": name, "schema": "x.json", "schema_obj": schema, "kind": "struct"}]
+
+    def check(self, types, entries=None, bundle=None):
+        path = self.cases_file({"bundle": bundle or lint.SCRIPT_DIR.joinpath("VERSION").read_text().strip(), "types": types})
+        with mock.patch.object(lint.gen, "generated_schema_entries", return_value=entries or self.entry()):
+            return lint.validate_round_trip_cases(path)
+
+    def test_a_type_whose_properties_all_have_a_payload_is_covered(self):
+        types = {"Holder": {"schema": "x.json", "cases": [{"payload": {"a": "x", "b": "y"}}], "unreachable": {}}}
+        self.assertEqual([], self.check(types))
+
+    def test_a_property_with_no_payload_and_no_reason_is_reported(self):
+        types = {"Holder": {"schema": "x.json", "cases": [{"payload": {"a": "x"}}], "unreachable": {}}}
+        self.assertEqual(["Holder.b is in no payload and has no recorded reason"], self.check(types))
+
+    def test_a_recorded_reason_counts_as_covered_and_a_stale_one_is_reported(self):
+        types = {"Holder": {"schema": "x.json", "cases": [{"payload": {"a": "x"}}], "unreachable": {"b": "no pattern value"}}}
+        self.assertEqual([], self.check(types))
+        types["Holder"]["unreachable"]["a"] = "no pattern value"
+        self.assertEqual(["Holder.a is covered and also listed as unreachable"], self.check(types))
+
+    def test_a_new_type_and_a_removed_type_are_reported(self):
+        self.assertEqual(["Holder has no cases"], self.check({}))
+        types = {
+            "Holder": {"schema": "x.json", "cases": [{"payload": {"a": "x", "b": "y"}}], "unreachable": {}},
+            "Gone": {"schema": "y.json", "cases": [], "unreachable": {}},
+        }
+        self.assertEqual(["Gone has cases but is no longer a generated struct"], self.check(types))
+
+    def test_cases_for_another_bundle_are_reported(self):
+        types = {"Holder": {"schema": "x.json", "cases": [{"payload": {"a": "x", "b": "y"}}], "unreachable": {}}}
+        self.assertEqual(
+            [f'cases are for bundle 0.0.1, the pin is {lint.SCRIPT_DIR.joinpath("VERSION").read_text().strip()}'],
+            self.check(types, bundle="0.0.1"),
+        )
+
+    @unittest.skipUnless(lint.ROUND_TRIP_CASES.exists() and (lint.SCRIPT_DIR / "core" / "product.json").exists(),
+                         "cases or the bundle are not present")
+    def test_the_committed_cases_cover_the_bundle(self):
+        self.assertEqual([], lint.validate_round_trip_cases())
 
 
 if __name__ == "__main__":

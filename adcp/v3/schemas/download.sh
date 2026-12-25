@@ -70,6 +70,11 @@ PROTECTED=(
   generate_test.py
   lint.py
   lint_test.py
+  legacy_value_numbers.txt
+  roundtrip_fixtures.py
+  request_guard.py
+  request_guard_test.py
+  request_properties_3_2_2.json
 )
 
 VERSION="${1:-$(cat "$VERSION_FILE" | tr -d '[:space:]')}"

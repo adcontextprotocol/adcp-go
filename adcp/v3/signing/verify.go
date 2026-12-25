@@ -319,11 +319,15 @@ func VerifyRequestSignature(r *http.Request, opts VerifyOptions) (*VerifiedSigne
 	// Build the canonical signature base from the request.
 	canonicalURI, err := canonicalTargetURI(reconstructRequestURL(r, scheme))
 	if err != nil {
-		code := CodeHeaderMalformed
-		if profile.BinaryEncoding == BinaryEncodingRFC8941 {
-			code = CodeTargetURIMalformed
+		return nil, canonicalizationError(profile, "canonicalize url", err, true)
+	}
+	// @authority comes from the as-received Host header. Judge it by the same
+	// algorithm as @target-uri, so a malformed authority (an unbracketed IPv6
+	// literal, a raw non-ASCII host) is rejected rather than signed over.
+	if hostHeader := authorityOf(r); hostHeader != "" {
+		if _, err := canonicalTargetURI(scheme + "://" + hostHeader + "/"); err != nil {
+			return nil, canonicalizationError(profile, "canonicalize authority", err, false)
 		}
-		return nil, wrapError(code, "canonicalize url", err)
 	}
 	authority := canonicalAuthority(authorityOf(r), scheme)
 

@@ -14,21 +14,25 @@ const (
 	ADCPProtocolVersion32RC1 = "3.2-rc.1"
 	// ADCPProtocolVersion32RC3 is the 3.2-rc.3 release-candidate wire version.
 	ADCPProtocolVersion32RC3 = "3.2-rc.3"
-	// ADCPProtocolVersion32 is the 3.2 release-precision wire version.
+	// ADCPProtocolVersion32 is the 3.2 release-precision wire version, the
+	// highest this SDK negotiates.
 	ADCPProtocolVersion32 = "3.2"
 	// ADCPMajorVersion3 is the legacy major-version value for all AdCP 3.x releases.
 	ADCPMajorVersion3 = 3
 )
 
 // SupportedADCPVersions returns the 3.x release-precision versions this SDK
-// supports on the wire. Callers receive a fresh slice.
+// supports on the wire. Callers receive a fresh slice. The generated types follow
+// the AdCP 3.3.7 bundle, but the list still stops at 3.2: the SDK has 3.3 types
+// and negotiates 3.2.
 func SupportedADCPVersions() []string {
 	return []string{ADCPProtocolVersion30, ADCPProtocolVersion31, ADCPProtocolVersion32RC1, ADCPProtocolVersion32RC3, ADCPProtocolVersion32}
 }
 
 // DefaultADCPVersion returns the highest stable 3.x release-precision version
 // this SDK emits when a request does not pin adcp_version. Prereleases must be
-// selected explicitly by a negotiated peer.
+// selected explicitly by a negotiated peer. It is 3.2 although the generated
+// types follow the 3.3.7 bundle.
 func DefaultADCPVersion() string {
 	return ADCPProtocolVersion32
 }
