@@ -48,6 +48,8 @@ func TestCanonicalAuthority(t *testing.T) {
 	assert.Equal(t, "seller.example.com:8443", canonicalAuthority("seller.example.com:8443", "https"))
 	assert.Equal(t, "[2001:db8::1]:8443", canonicalAuthority("[2001:db8::1]:8443", "https"))
 	assert.Equal(t, "[2001:db8::1]", canonicalAuthority("[2001:db8::1]:443", "https"))
+	assert.Equal(t, "seller.example.com", canonicalAuthority("seller.example.com.", "https"))
+	assert.Equal(t, "seller.example.com:8443", canonicalAuthority("seller.example.com.:8443", "https"))
 }
 
 func TestCanonicalTargetURIRejectsNonASCII(t *testing.T) {
