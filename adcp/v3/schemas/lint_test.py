@@ -644,7 +644,9 @@ class OptionalNumericPointerLintTest(unittest.TestCase):
         self.assertNotIn(("KeywordTarget", "bid_price"), report_keys)
         # What the lint still reports is a value number the previous release
         # generated, kept as it was.
-        self.assertIn(("CancellationFee", "rate"), report_keys)
+        self.assertIn(("CatalogResult", "item_count"), report_keys)
+        # CancellationFee.MarshalJSON writes the zero its type requires.
+        self.assertNotIn(("CancellationFee", "rate"), report_keys)
 
         original_hints = lint.gen.INLINE_TYPE_HINTS
         try:
