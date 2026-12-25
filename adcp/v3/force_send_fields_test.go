@@ -243,12 +243,13 @@ func TestProductsDataSandboxFalseIsSentWhenForced(t *testing.T) {
 	})
 }
 
-// The six other #614 fields live in structs that are comparable today. A
-// []string field makes a struct non-comparable, which breaks callers that use
-// == or a map key and is an incompatible change for apidiff, so these structs
-// carry no list and the fields stay plain values. This guard stops one from
-// getting a list by accident: it fails to compile when a struct stops being
-// comparable. Closing them takes a decision on that break (adcp-go#614).
+// The other #614 fields live in structs that are comparable today. A []string
+// field makes a struct non-comparable, which breaks callers that use == or a
+// map key and is an incompatible change for apidiff, so these structs carry no
+// list and the fields stay plain values. This guard stops one from getting a
+// list by accident: it fails to compile when a struct stops being comparable.
+// Closing them takes a decision on that break (adcp-go#614). CancellationFee
+// has no list either: its MarshalJSON sends the zero that its type requires.
 var (
 	_ = AccountReference{} == AccountReference{}
 	_ = AccountInput{} == AccountInput{}
@@ -282,8 +283,6 @@ func TestFieldsWithoutAListKeepTheirEncoding(t *testing.T) {
 	}{
 		{"AccountReference.sandbox", AccountReference{Operator: "o"}, "sandbox", false},
 		{"AccountInput.sandbox", AccountInput{Operator: "o"}, "sandbox", false},
-		{"CancellationFee.amount", CancellationFee{Type: "fixed_fee"}, "amount", false},
-		{"CancellationFee.rate", CancellationFee{Type: "percent_remaining"}, "rate", false},
 		{"CatalogResult.item_count", CatalogResult{CatalogID: "c", Action: "failed"}, "item_count", true},
 		{"CatalogResult.items_approved", CatalogResult{CatalogID: "c", Action: "failed"}, "items_approved", true},
 	} {
