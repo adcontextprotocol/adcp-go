@@ -57,9 +57,12 @@ func canonicalAuthority(hostHeader, scheme string) string {
 	host, port, err := net.SplitHostPort(hostHeader)
 	if err != nil {
 		// No port, or malformed. Treat as bare host.
-		return strings.ToLower(hostHeader)
+		return strings.TrimSuffix(strings.ToLower(hostHeader), ".")
 	}
-	host = strings.ToLower(host)
+	// Strip one trailing DNS root-label dot, as canonicalTargetURI does:
+	// the canonicalization vectors name the @authority of
+	// "example.com.:8443" as "example.com:8443".
+	host = strings.TrimSuffix(strings.ToLower(host), ".")
 	if urlcanon.IsDefaultPort(s, port) {
 		return urlcanon.BracketIfIPv6(host)
 	}
