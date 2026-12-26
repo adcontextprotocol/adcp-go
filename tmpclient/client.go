@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math/big"
 	"net/http"
 	"strings"
 	"sync"
@@ -26,6 +27,10 @@ type Client struct {
 	routerURL    string
 	http         *http.Client
 	genRequestID func() string
+
+	// decorrelationMax bounds the random delay before an identity request.
+	// Zero disables it.
+	decorrelationMax time.Duration
 }
 
 // Option configures a Client.
@@ -39,6 +44,22 @@ func WithHTTPClient(c *http.Client) Option {
 // WithRequestIDFunc overrides the request ID generator.
 func WithRequestIDFunc(f func() string) Option {
 	return func(cl *Client) { cl.genRequestID = f }
+}
+
+// WithDecorrelationMax delays every identity request, sent by IdentityMatch or
+// Activate, by a random duration in [0, max). Context requests are not delayed.
+//
+// The context and identity requests of one activation are unlinkable by content,
+// but sent together they arrive together, so an observer of both can pair them
+// by time. The delay blurs that pairing; it does not remove it. How much it
+// helps depends on the publisher's request rate: a window in which few other
+// requests are sent hides little. 5ms is a reasonable starting point.
+//
+// The delay adds up to max to the latency of Activate and counts against the
+// deadline of the caller's context, but not against http.Client.Timeout. It is
+// off by default, and max <= 0 leaves it off.
+func WithDecorrelationMax(max time.Duration) Option {
+	return func(cl *Client) { cl.decorrelationMax = max }
 }
 
 // NewClient creates a TMP publisher client.
@@ -93,6 +114,10 @@ func (c *Client) IdentityMatch(ctx context.Context, req *tmproto.IdentityMatchRe
 	}
 	if err := tmproto.ValidateIdentityRequest(req); err != nil {
 		return nil, fmt.Errorf("validate identity request: %w", err)
+	}
+
+	if err := c.decorrelate(ctx); err != nil {
+		return nil, err
 	}
 
 	var resp tmproto.IdentityMatchResponse
@@ -180,6 +205,27 @@ func (c *Client) Activate(ctx context.Context, params *ActivateParams) (*Activat
 		Context:     ctxResp,
 		Identity:    idResp,
 	}, nil
+}
+
+// decorrelate waits a random duration in [0, decorrelationMax), or until ctx is
+// done.
+func (c *Client) decorrelate(ctx context.Context) error {
+	if c.decorrelationMax <= 0 {
+		return nil
+	}
+	// crypto/rand, not math/rand: a predictable delay could be subtracted.
+	n, err := rand.Int(rand.Reader, big.NewInt(int64(c.decorrelationMax)))
+	if err != nil {
+		return fmt.Errorf("decorrelation delay: %w", err)
+	}
+	timer := time.NewTimer(time.Duration(n.Int64()))
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+		return nil
+	case <-ctx.Done():
+		return fmt.Errorf("decorrelation delay: %w", ctx.Err())
+	}
 }
 
 // joinResults intersects context offers with identity eligibility.
