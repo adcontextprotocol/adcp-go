@@ -392,3 +392,36 @@ func TestSignerStillEmitsProfileComponentsOnly(t *testing.T) {
 		`sig1=("@method" "@target-uri" "@authority" "content-type" "content-digest");`),
 		r.Header.Get(signatureInputHeader))
 }
+
+// TestDigestRequiredNeedsNoDigestWithoutBody grades the request-signing
+// vector no-body-signature-needs-no-digest: under DigestRequired a bodyless
+// request needs no content-digest coverage, a request with a body still does,
+// and a webhook does either way.
+func TestDigestRequiredNeedsNoDigestWithoutBody(t *testing.T) {
+	const refusal = "policy requires content-digest coverage"
+	bodyless := []string{"@method", "@target-uri", "@authority"}
+
+	t.Run("request without a body", func(t *testing.T) {
+		f := newCoveredComponentsFixture(t, ProfileRequestSigning)
+		r := httptest.NewRequest(http.MethodGet, "https://seller.example.com/adcp/list_creatives", nil)
+		f.sign(t, r, bodyless)
+		signer, err := f.verify(r)
+		require.NoError(t, err)
+		require.NotNil(t, signer)
+	})
+	t.Run("request with a body", func(t *testing.T) {
+		f := newCoveredComponentsFixture(t, ProfileRequestSigning)
+		r := f.request(t)
+		f.sign(t, r, append(bodyless[:3:3], "content-type"))
+		_, err := f.verify(r)
+		requireCode(t, err, CodeComponentsIncomplete, refusal)
+	})
+	t.Run("webhook without a body", func(t *testing.T) {
+		f := newCoveredComponentsFixture(t, ProfileWebhookSigning)
+		r := httptest.NewRequest(http.MethodPost, "https://buyer.example.com/webhooks/adcp", nil)
+		f.sign(t, r, bodyless)
+		_, err := f.verify(r)
+		require.Error(t, err)
+		require.Equal(t, refusal, AsError(err).Detail)
+	})
+}

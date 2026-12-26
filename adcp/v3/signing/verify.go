@@ -247,7 +247,10 @@ func VerifyRequestSignature(r *http.Request, opts VerifyOptions) (*VerifiedSigne
 	}
 	switch policy {
 	case DigestRequired:
-		if !hasContentDigest {
+		// A signed request with no body needs no digest (vector
+		// no-body-signature-needs-no-digest). Webhook signing has no such
+		// exception: its content-digest is always required.
+		if !hasContentDigest && (hasBody || profile.Tag == ProfileWebhookSigning.Tag) {
 			return nil, newError(CodeComponentsIncomplete, "policy requires content-digest coverage")
 		}
 	case DigestForbidden:
