@@ -497,3 +497,39 @@ func TestValidateAudienceSelector_StrictEnumsAreOptIn(t *testing.T) {
 		t.Fatalf("Validate missing strict variant issue: %#v", issues)
 	}
 }
+
+func TestValidateDuration_RequiredUnit(t *testing.T) {
+	if issues := (Duration{Interval: 7}).Validate(); !hasValidationIssue(issues, "unit", "REQUIRED_FIELD") {
+		t.Fatalf("Validate missing unit issue: %#v", issues)
+	}
+	if issues := ValidateDuration(Duration{Interval: 7, Unit: "days"}); len(issues) != 0 {
+		t.Fatalf("ValidateDuration issues = %#v, want none", issues)
+	}
+}
+
+func TestValidateCollectionListRef_RequiredListID(t *testing.T) {
+	if issues := (CollectionListRef{AgentURL: "https://agent.example"}).Validate(); !hasValidationIssue(issues, "list_id", "REQUIRED_FIELD") {
+		t.Fatalf("Validate missing list_id issue: %#v", issues)
+	}
+	if issues := ValidateCollectionListRef(CollectionListRef{AgentURL: "https://agent.example", ListID: "list-1"}); len(issues) != 0 {
+		t.Fatalf("ValidateCollectionListRef issues = %#v, want none", issues)
+	}
+}
+
+func TestValidateGovernanceFeature_RequiredType(t *testing.T) {
+	if issues := (GovernanceFeature{FeatureID: "feat-1"}).Validate(); !hasValidationIssue(issues, "type", "REQUIRED_FIELD") {
+		t.Fatalf("Validate missing type issue: %#v", issues)
+	}
+	if issues := ValidateGovernanceFeature(GovernanceFeature{FeatureID: "feat-1", Type: "brand_safety"}); len(issues) != 0 {
+		t.Fatalf("ValidateGovernanceFeature issues = %#v, want none", issues)
+	}
+}
+
+func TestValidateSITransport_RequiredType(t *testing.T) {
+	if issues := (SITransport{URL: "https://si.example"}).Validate(); !hasValidationIssue(issues, "type", "REQUIRED_FIELD") {
+		t.Fatalf("Validate missing type issue: %#v", issues)
+	}
+	if issues := ValidateSITransport(SITransport{Type: "https", URL: "https://si.example"}); len(issues) != 0 {
+		t.Fatalf("ValidateSITransport issues = %#v, want none", issues)
+	}
+}
