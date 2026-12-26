@@ -300,6 +300,7 @@ class HandWrittenInlineSchemaLintTest(unittest.TestCase):
             mock.patch.object(lint, "validate_custom_wire_fields", return_value=[]),
             mock.patch.object(lint, "optional_bool_pointer_reports", return_value=[]),
             mock.patch.object(lint, "optional_numeric_pointer_reports", return_value=[]),
+            mock.patch.object(lint, "required_string_zero_violates_reports", return_value=[]),
             mock.patch.object(
                 lint,
                 "validate_hand_written_inline_schema_divergence",
@@ -326,6 +327,7 @@ class HandWrittenInlineSchemaLintTest(unittest.TestCase):
         )
         self.assertIn(inline_report, payload["drift"])
         self.assertEqual([], payload["optional_bool_pointer"])
+        self.assertEqual([], payload["required_string_zero"])
 
 
 class InlineAdditionalPropertiesPolicyLintTest(unittest.TestCase):
@@ -679,6 +681,159 @@ class OptionalNumericPointerLintTest(unittest.TestCase):
             lint.gen.INLINE_TYPE_HINTS = original_hints
             lint.OPTIONAL_NUMERIC_SCALAR_OK = original_waivers
             lint.gen._reset_will_generate_cache()
+
+
+class RequiredStringZeroLintTest(unittest.TestCase):
+    def test_string_empty_invalid_honors_min_length(self):
+        self.assertTrue(lint.string_empty_invalid({"type": "string", "minLength": 1}))
+        self.assertTrue(lint.string_empty_invalid({"type": "string", "minLength": 2}))
+        self.assertFalse(lint.string_empty_invalid({"type": "string", "minLength": 0}))
+        self.assertFalse(lint.string_empty_invalid({"type": "string"}))
+
+    def test_string_empty_invalid_honors_enum_and_const(self):
+        self.assertTrue(lint.string_empty_invalid({
+            "type": "string",
+            "enum": ["alpha", "beta"],
+        }))
+        self.assertFalse(lint.string_empty_invalid({
+            "type": "string",
+            "enum": ["", "alpha"],
+        }))
+        self.assertTrue(lint.string_empty_invalid({"type": "string", "const": "fixed"}))
+        self.assertFalse(lint.string_empty_invalid({"type": "string", "const": ""}))
+
+    def test_string_empty_invalid_defers_pattern(self):
+        # pattern is deferred: whether it accepts "" is not evaluated in v1.
+        self.assertFalse(lint.string_empty_invalid({
+            "type": "string",
+            "pattern": "^[a-z]+$",
+        }))
+
+    def test_required_string_zero_candidate(self):
+        prop = {"type": "string", "minLength": 1}
+        self.assertTrue(lint.required_string_zero_candidate("name", prop, {"name"}))
+        self.assertFalse(lint.required_string_zero_candidate("name", prop, set()))
+        self.assertFalse(lint.required_string_zero_candidate(
+            "name",
+            {"type": "string"},
+            {"name"},
+        ))
+        self.assertFalse(lint.required_string_zero_candidate(
+            "count",
+            {"type": "integer", "minimum": 1},
+            {"count"},
+        ))
+
+    def test_required_string_lint_catches_hand_written_string(self):
+        schema = {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "minLength": 1},
+                "nickname": {"type": "string", "minLength": 1},
+            },
+            "required": ["name"],
+        }
+
+        with (
+            mock.patch.object(lint.gen, "generated_schema_entries", return_value=[]),
+            mock.patch.object(lint, "resolve_schema_spec", return_value="shape.json"),
+            mock.patch.object(lint, "load_schema_spec", return_value=schema),
+        ):
+            reports = lint.required_string_zero_violates_reports({
+                "Shape": [
+                    ("Name", "string", "name", False),
+                    ("Nickname", "string", "nickname", True),
+                ],
+            })
+
+        self.assertEqual([("Shape", "name")], [
+            (r["type"], r["json"]) for r in reports
+        ])
+
+    def test_required_string_lint_ignores_generated_types(self):
+        # Generated types are out of scope for this rule: the generator emits
+        # plain string for required string fields by design (see the
+        # required_string_zero_violates_reports docstring).
+        schema = {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "minLength": 1},
+            },
+            "required": ["name"],
+        }
+        entry = {
+            "kind": "struct",
+            "name": "GeneratedShape",
+            "schema": "generated-shape.json",
+            "schema_obj": schema,
+        }
+
+        with (
+            mock.patch.object(lint.gen, "generated_schema_entries", return_value=[entry]),
+            mock.patch.object(lint, "resolve_schema_spec", return_value=None),
+        ):
+            reports = lint.required_string_zero_violates_reports({})
+
+        self.assertEqual([], reports)
+
+    def test_required_string_lint_honors_explicit_waivers(self):
+        schema = {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "minLength": 1},
+            },
+            "required": ["name"],
+        }
+        original_waivers = lint.REQUIRED_STRING_SCALAR_OK
+        try:
+            lint.REQUIRED_STRING_SCALAR_OK = {
+                **original_waivers,
+                ("Shape", "name"): "test waiver",
+            }
+            with (
+                mock.patch.object(lint.gen, "generated_schema_entries", return_value=[]),
+                mock.patch.object(lint, "resolve_schema_spec", return_value="shape.json"),
+                mock.patch.object(lint, "load_schema_spec", return_value=schema),
+            ):
+                reports = lint.required_string_zero_violates_reports({
+                    "Shape": [("Name", "string", "name", False)],
+                })
+        finally:
+            lint.REQUIRED_STRING_SCALAR_OK = original_waivers
+
+        self.assertEqual([], reports)
+
+    def test_required_string_lint_current_schema_is_clean(self):
+        reports = lint.required_string_zero_violates_reports(lint.parse_go_structs())
+        self.assertEqual([], sorted((r["type"], r["json"]) for r in reports))
+
+    def test_required_string_lint_waivers_match_current_schema_findings(self):
+        # The eight REQUIRED_STRING_SCALAR_OK entries are the rule's initial
+        # findings on pre-existing types (surfaced by #271, tracked on #635). With the waivers removed the
+        # corpus must report exactly those eight — no more, no fewer — so a
+        # stale waiver (field fixed or renamed) fails here instead of
+        # silently masking the rule.
+        original_waivers = lint.REQUIRED_STRING_SCALAR_OK
+        try:
+            lint.REQUIRED_STRING_SCALAR_OK = {}
+            reports = lint.required_string_zero_violates_reports(lint.parse_go_structs())
+        finally:
+            lint.REQUIRED_STRING_SCALAR_OK = original_waivers
+
+        self.assertEqual([
+            ("CollectionListRef", "list_id"),
+            ("Duration", "unit"),
+            ("GovernanceFeature", "type"),
+            ("OptimizationGoalCostPerTarget", "kind"),
+            ("OptimizationGoalMaximizeValueTarget", "kind"),
+            ("OptimizationGoalPerAdSpendTarget", "kind"),
+            ("OptimizationGoalThresholdRateTarget", "kind"),
+            ("SITransport", "type"),
+        ], sorted((r["type"], r["json"]) for r in reports))
+        self.assertEqual(
+            sorted(lint.REQUIRED_STRING_SCALAR_OK),
+            sorted((r["type"], r["json"]) for r in reports),
+        )
 
 
 if __name__ == "__main__":
