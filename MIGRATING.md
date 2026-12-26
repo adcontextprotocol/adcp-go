@@ -865,6 +865,18 @@ be populated.
   Use nil when the field is absent and `adcp.Bool(true)` when requesting
   cancellation. The AdCP schema constrains `canceled` to true; do not send
   `adcp.Bool(false)` to mean resume. Use `Paused: adcp.Bool(false)` for resume.
+- Six more boolean fields are now `*bool` instead of `bool`:
+  `WebhookSigningCapabilities.LegacyHMACFallback`,
+  `IdentityCapabilities.PerPrincipalKeyIsolation`,
+  `IdentityCompromiseNotification.Emits` and `.Accepts`,
+  `Deployment.IsLive`, and `MeasurementWindow.IsGuaranteeBasis`. This breaks Go
+  source, not the AdCP wire protocol: no schema changed. Set them with
+  `adcp.Bool(true)` or `adcp.Bool(false)`; nil omits the field.
+  One encoding differs: `Deployment.IsLive` had no `omitempty`, so a zero-value
+  `Deployment{}` used to emit `"is_live":false` and now omits `is_live`. The
+  deployment schema requires `is_live`, so always set it, with
+  `IsLive: adcp.Bool(false)` for a deployment that is not live. The other five
+  are optional in their schemas and already omitted false.
 - `CreativeAssignments` is now `[]adcp.CreativeAssignment`. Use
   `adcp.Float64(0)` for an explicit paused creative weight; omitted weight
   still means equal rotation. Seller-specific assignment fields round-trip via
