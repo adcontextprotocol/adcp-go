@@ -284,6 +284,49 @@ Punycode (the verifier rejects a raw non-ASCII host, as vector 026 requires), tw
 empty-query cases (`https://seller.example.com?` and `.../p?`, where the file
 keeps the `?`), and an IPv6 zone identifier that the file rejects.
 
+## Behavior change: request types gain NullFields and ForceSendFields
+
+Six `adcp/v3` types gain an additive list field, tagged `json:"-"`, so a caller
+can send an explicit `null`, `false` or `0` that `omitempty` would drop:
+
+- `NullFields` on `UpdateMediaBuyRequest`, `PackageUpdate`,
+  `ControlMediaBuyRequest` and `PackageControl`, for the optional properties
+  whose schema accepts null (for example `DailyBudgetCap` or `Bidding`).
+- `ForceSendFields` on `Plan` (`HumanReviewRequired`) and `ProductsData`
+  (`Sandbox`).
+
+The `adcp` tag on each list names the fields it accepts; any other entry makes
+the encode fail with an error matching `adcp.ErrInvalidSendField`. The full
+rules are in the comment at the top of `adcp/v3/sendfields.go`.
+
+No field type changes, nothing decodes into the lists, and a value whose lists
+are empty encodes to the same bytes as before. The change does affect four
+things for a caller who never uses the lists:
+
+- **Encoding errors are wrapped.** An error from encoding
+  `UpdateMediaBuyRequest`, `PackageUpdate`, `ControlMediaBuyRequest`,
+  `PackageControl` or `Plan` now comes back as a `*json.MarshalerError`
+  (`ProductsData` errors already did). Match it with `errors.Is` or
+  `errors.As`, not by comparing the error or its text.
+- **Embedding drops the outer fields.** `UpdateMediaBuyRequest`,
+  `PackageUpdate`, `ControlMediaBuyRequest`, `PackageControl` and `Plan` had no
+  `MarshalJSON` before. A struct that embeds one of them now promotes that
+  method and encodes only the embedded fields. Embedding a nil pointer to one
+  of them panics in `json.Marshal`, where it used to be omitted. Use a named
+  field instead of embedding. A value that contains itself through one of those
+  five types overflows the stack instead of returning `encoding/json`'s cycle error.
+- **Unkeyed struct literals stop compiling.** An unkeyed literal of one of the
+  six types needs the new field. Use keyed literals (`go vet`'s `composites`
+  check already flags unkeyed literals of imported types).
+- **`ProductsResponse` reports an encoding failure.** When the `ProductsData`
+  it is given cannot be encoded, it logs the error and returns an
+  `INTERNAL_ERROR` result. It used to return a successful result whose text
+  ended in `{}` and that had no structured content.
+
+The other six request fields of the same kind sit in structs that are
+comparable today; a `[]string` list would make them non-comparable, so they
+get no list in this release.
+
 ## Behavior change: signed HTTP clients cap agent responses at 4 MiB
 
 Clients built with `signing.NewSignedHTTPClient` now reject any agent response
