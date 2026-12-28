@@ -64,6 +64,24 @@ func ValidateAudienceSelector(selector AudienceSelector, opts ...ValidationOptio
 	return selector.Validate(opts...)
 }
 
+// ValidateCollectionListRef checks a CollectionListRef's required fields;
+// see CollectionListRef.Validate.
+func ValidateCollectionListRef(ref CollectionListRef, opts ...ValidationOption) []ValidationIssue {
+	return ref.Validate(opts...)
+}
+
+// ValidateGovernanceFeature checks a GovernanceFeature's required fields;
+// see GovernanceFeature.Validate.
+func ValidateGovernanceFeature(feature GovernanceFeature, opts ...ValidationOption) []ValidationIssue {
+	return feature.Validate(opts...)
+}
+
+// ValidateSITransport checks an SITransport's required fields; see
+// SITransport.Validate.
+func ValidateSITransport(transport SITransport, opts ...ValidationOption) []ValidationIssue {
+	return transport.Validate(opts...)
+}
+
 // Validate checks required fields and current-schema invariants that Go zero
 // values cannot express. Call it before submitting package requests or updates
 // that include optimization_goals. OptimizationGoal is a flattened Go
@@ -156,6 +174,41 @@ func (s AudienceSelector) Validate(opts ...ValidationOption) []ValidationIssue {
 		}
 	}
 
+	return issues
+}
+
+// Validate checks CollectionListRef's required fields. The schema
+// requires list_id to be a non-empty identifier, which the Go zero value
+// cannot express; see the required_string_zero lint rule (#271, #635).
+func (r CollectionListRef) Validate(opts ...ValidationOption) []ValidationIssue {
+	var issues []ValidationIssue
+	if r.ListID == "" {
+		issues = appendRequired(issues, "list_id")
+	}
+	return issues
+}
+
+// Validate checks GovernanceFeature's required fields. The schema
+// requires type to be a non-empty closed-enum discriminator, which the
+// Go zero value cannot express; see the required_string_zero lint rule
+// (#271, #635).
+func (f GovernanceFeature) Validate(opts ...ValidationOption) []ValidationIssue {
+	var issues []ValidationIssue
+	if f.Type == "" {
+		issues = appendRequired(issues, "type")
+	}
+	return issues
+}
+
+// Validate checks SITransport's required fields. The schema requires
+// type to be a non-empty closed-enum discriminator, which the Go zero
+// value cannot express; see the required_string_zero lint rule
+// (#271, #635).
+func (t SITransport) Validate(opts ...ValidationOption) []ValidationIssue {
+	var issues []ValidationIssue
+	if t.Type == "" {
+		issues = appendRequired(issues, "type")
+	}
 	return issues
 }
 
@@ -349,27 +402,40 @@ func (w *OptimizationGoalAttributionWindow) validate(path string, cfg validation
 	return issues
 }
 
+// Validate checks Duration's required fields. The schema requires a
+// non-empty unit (a closed enum), which the Go zero value cannot express;
+// see the required_string_zero lint rule (#271, #635).
+func (d Duration) Validate(opts ...ValidationOption) []ValidationIssue {
+	cfg := newValidationConfig(opts)
+	return d.validate("", cfg)
+}
+
+// ValidateDuration checks a Duration's required fields; see Duration.Validate.
+func ValidateDuration(d Duration, opts ...ValidationOption) []ValidationIssue {
+	return d.Validate(opts...)
+}
+
 func (d Duration) validate(path string, cfg validationConfig) []ValidationIssue {
 	var issues []ValidationIssue
 
 	if d.Interval == 0 {
-		issues = appendRequired(issues, path+".interval")
+		issues = appendRequired(issues, validationPath(path, "interval"))
 	} else if d.Interval < 0 {
 		issues = append(issues, ValidationIssue{
-			Field:   path + ".interval",
+			Field:   validationPath(path, "interval"),
 			Code:    "INVALID_VALUE",
 			Message: "interval must be at least 1",
 		})
 	}
 	if d.Unit == "" {
-		issues = appendRequired(issues, path+".unit")
+		issues = appendRequired(issues, validationPath(path, "unit"))
 	} else {
 		if cfg.strictEnums && !isKnownDurationUnit(d.Unit) {
-			issues = appendUnknownEnum(issues, path+".unit")
+			issues = appendUnknownEnum(issues, validationPath(path, "unit"))
 		}
 		if d.Unit == "campaign" && d.Interval > 0 && d.Interval != 1 {
 			issues = append(issues, ValidationIssue{
-				Field:   path + ".interval",
+				Field:   validationPath(path, "interval"),
 				Code:    "INVALID_VALUE",
 				Message: "interval must be 1 when unit is campaign",
 			})
