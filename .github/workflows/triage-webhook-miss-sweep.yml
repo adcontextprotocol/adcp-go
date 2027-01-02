@@ -8,6 +8,9 @@ name: Triage webhook-miss sweep
 # Motivated by issue #3112 in adcp where a normal issue creation event never
 # triggered the triage workflow — webhook delivery silently dropped, no audit
 # trail, the issue sat unprocessed until a human noticed.
+#
+# The routine URL and token come from the `automation` environment, which
+# allows `main` only, so start a manual run from `main`.
 
 on:
   schedule:
@@ -27,6 +30,9 @@ jobs:
     name: Catch missed issues
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment:
+      name: automation
+      deployment: false
     steps:
       - name: Find untriaged issues + fire routine
         env:
