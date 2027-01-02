@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.0-beta.2](https://github.com/adcontextprotocol/adcp-go/compare/adcp/v3.3.0-beta.1...adcp/v3.3.0-beta.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **adcp/v3/signing:** accept a bodyless request without content-digest under DigestRequired ([#647](https://github.com/adcontextprotocol/adcp-go/issues/647)) ([26409a9](https://github.com/adcontextprotocol/adcp-go/commit/26409a970e05f2ed97f358920d23b1bc2bef4990))
+
 ## [3.3.0-beta.1](https://github.com/adcontextprotocol/adcp-go/compare/adcp/v3.3.0-beta.0...adcp/v3.3.0-beta.1) (2026-12-25)
 
 
