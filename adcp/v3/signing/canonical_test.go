@@ -33,6 +33,8 @@ func TestCanonicalTargetURI(t *testing.T) {
 		{"IPv6 with default 443 stripped", "https://[2001:db8::1]:443/x", "https://[2001:db8::1]/x"},
 		{"strip DNS root dot", "https://seller.example.com./x", "https://seller.example.com/x"},
 		{"strip DNS root dot with port", "https://seller.example.com.:8443/x", "https://seller.example.com:8443/x"},
+		{"keep trailing empty query", "https://seller.example.com/p?", "https://seller.example.com/p?"},
+		{"empty path with empty query", "https://seller.example.com?", "https://seller.example.com/?"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -63,6 +65,7 @@ func TestCanonicalTargetURIRejectsMalformedHost(t *testing.T) {
 		"https://seller.example.com../x",
 		"https://seller..example.com/x",
 		"https:///x",
+		"https://[fe80::1%25eth0]/p", // IPv6 zone identifier
 	} {
 		_, err := canonicalTargetURI(rawURL)
 		require.Error(t, err, rawURL)
